@@ -20,6 +20,13 @@ if(require.main===module)(async()=>{
  };
 
  const guide=fixture();
+ const refs=require('../lib/international-didactic-bridge.cjs');
+ guide.referenciasDidacticasComplementarias=refs.references({asignatura:'Estudios Sociales',temaEspecifico:'Revolución Industrial'});
+ const slides=fixture('PRESENTACION');
+ slides.referenciasDidacticasComplementarias=guide.referenciasDidacticasComplementarias;
+ const refSlides=await page.evaluate(m=>HEVAOffice.preview(m).pages.flatMap(x=>x.elements.map(e=>e.text||'')),slides);
+ assert.ok(refSlides.some(text=>text.includes('España')&&text.includes('INTEF')));
+
  await page.waitForFunction(()=>document.documentElement.dataset.hevaTestAccordions==='ready');
  await page.evaluate(m=>{materialActual=m;renderizarDocumentoEnPantalla();cambiarHerramienta('crear')},guide);
  const resultStage=page.locator('details#heva-stage-4');

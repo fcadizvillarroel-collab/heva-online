@@ -131,16 +131,18 @@ function subjectVisual(section,topic,subject){
  try{
   const canvas=document.createElement('canvas');canvas.width=1000;canvas.height=550;
   const ctx=canvas.getContext('2d');if(!ctx)return null;
-  ctx.fillStyle='#FFF8EE';ctx.fillRect(0,0,1000,550);
-  ctx.fillStyle='#7B2837';ctx.font='bold 36px Arial';ctx.fillText(group.title,50,76);
-  ctx.font='22px Arial';ctx.fillStyle='#554A42';ctx.fillText('Organizador visual de apoyo · HEVA',50,118);
+  ctx.fillStyle='#FAF7F1';ctx.fillRect(0,0,1000,550);
+  ctx.fillStyle='#793645';ctx.fillRect(54,59,48,6);
+  ctx.fillStyle='#292023';ctx.font='bold 42px Arial';ctx.fillText(group.title,54,125,892);
+  ctx.strokeStyle='#D8C9BD';ctx.lineWidth=2;
   for(let i=0;i<3;i++){
-   const x=38+i*332,y=200;ctx.fillStyle=i===1?'#F5E1BC':'#E9DDD2';ctx.beginPath();ctx.roundRect(x,y,290,190,18);ctx.fill();
-   ctx.fillStyle='#742B39';ctx.font='bold 22px Arial';ctx.fillText(group.labels[i],x+16,y+70);
-   ctx.font='19px Arial';ctx.fillStyle='#3F3A36';ctx.fillText(group.notes[i],x+16,y+113);
-   if(i<2){ctx.fillStyle='#A55C31';ctx.beginPath();ctx.moveTo(x+294,y+83);ctx.lineTo(x+326,y+97);ctx.lineTo(x+294,y+111);ctx.fill();}
+   const x=54+i*307,y=203;
+   ctx.fillStyle=i===1?'#F7EDE1':'#FFFFFF';ctx.beginPath();ctx.roundRect(x,y,278,180,12);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#793645';ctx.font='bold 23px Arial';ctx.fillText(group.labels[i],x+19,y+63,240);
+   ctx.fillStyle='#332B28';ctx.font='23px Arial';ctx.fillText(group.notes[i],x+19,y+117,240);
+   if(i<2){ctx.fillStyle='#793645';ctx.font='bold 24px Arial';ctx.fillText('→',x+280,y+96,24);}
   }
-  ctx.font='18px Arial';ctx.fillStyle='#66564C';ctx.fillText('Esquema didáctico general; no sustituye ejemplos específicos ni fuentes',50,485);
+  ctx.fillStyle='#56483F';ctx.font='19px Arial';ctx.fillText('Esquema de apoyo · HEVA',54,467);
   return image({data:canvas.toDataURL('image/png'),width:1000,height:550,alt:'Organizador visual: '+group.labels.join(' → '),generated:true});
  }catch{return null;}
 }

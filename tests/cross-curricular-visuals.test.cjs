@@ -12,7 +12,7 @@ const cases=[
 ];
 for(const [asignatura,tema,expected] of cases)test('visual OA '+asignatura+' / '+tema,()=>{
  const labels=[];
- const ctx={fillRect(){},fillText(t){labels.push(String(t));},beginPath(){},roundRect(){},fill(){},moveTo(){},lineTo(){},set fillStyle(v){},set font(v){}};
+ const ctx={fillRect(){},fillText(t){labels.push(String(t));},beginPath(){},roundRect(){},fill(){},stroke(){},moveTo(){},lineTo(){},set fillStyle(v){},set font(v){}};
  const canvas={getContext:()=>ctx,toDataURL:()=> 'data:image/png;base64,iVBORw0KGgo=',width:1000,height:550};
  const context={document:{createElement:()=>canvas},globalThis:null};context.globalThis=context;vm.createContext(context);
  vm.runInContext(fs.readFileSync(require.resolve('../heva-slide-design.js'),'utf8'),context);
@@ -23,7 +23,7 @@ for(const [asignatura,tema,expected] of cases)test('visual OA '+asignatura+' / '
 });
 
 test('Una presentación combina recursos visuales distintos sin repetir el mismo esquema',()=>{
- const ctx={fillRect(){},fillText(){},beginPath(){},roundRect(){},fill(){},moveTo(){},lineTo(){},set fillStyle(v){},set font(v){}};
+ const ctx={fillRect(){},fillText(){},beginPath(){},roundRect(){},fill(){},stroke(){},moveTo(){},lineTo(){},set fillStyle(v){},set font(v){}};
  const canvas={getContext:()=>ctx,toDataURL:()=> 'data:image/png;base64,iVBORw0KGgo=',width:1000,height:550};
  const context={document:{createElement:()=>canvas},globalThis:null};context.globalThis=context;vm.createContext(context);
  vm.runInContext(fs.readFileSync(require.resolve('../heva-slide-design.js'),'utf8'),context);

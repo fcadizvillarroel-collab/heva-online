@@ -79,7 +79,7 @@ test('La revisión final conserva el borrador de las diapositivas observadas',()
 });
 test('Ilustración del registro contiene frases comparables y criterio de uso',()=>{
  const labels=[];
- const ctx={fillRect(){},fillText(v){labels.push(v)},beginPath(){},roundRect(){},fill(){},moveTo(){},lineTo(){},
+ const ctx={fillRect(){},fillText(v){labels.push(v)},beginPath(){},roundRect(){},fill(){},stroke(){},moveTo(){},lineTo(){},
   set fillStyle(v){},set font(v){}};
  const canvas={width:1000,height:550,getContext:()=>ctx,toDataURL:()=> 'data:image/png;base64,iVBORw0KGgo='};
  const context={document:{createElement:()=>canvas},globalThis:null};context.globalThis=context;

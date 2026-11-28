@@ -361,6 +361,7 @@ function presentationPages(material,teacher=false){
  let sections=[];
  if(isPresentation){
   sections=material.diapositivas.map((d,i)=>({title:d.titulo||'Diapositiva '+(i+1),text:slideText(d.contenido),kind:'slide',role:d.funcion||'',image:d.imagenHEVA,hideImage:d.ocultarImagenHEVA===true,notes:teacher?(d.notasDocente||''):''}));
+  sections.push(...(root.HEVAPedagogy?.complementaryReferences(material)||[]));
  }else{
   const blocks=[];
   const rawBlocks=HEVA.blocks(material,teacher);

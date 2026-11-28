@@ -55,7 +55,7 @@ test('guided examples and comparisons can use a matching contextual image',()=>{
 
 test('Lenguaje obtiene un organizador visual local cuando no hay imagen de catálogo',()=>{
  const old=global.document;
- const ctx={fillRect(){},fillText(){},beginPath(){},roundRect(){},fill(){},moveTo(){},lineTo(){}};
+ const ctx={fillRect(){},fillText(){},beginPath(){},roundRect(){},fill(){},stroke(){},moveTo(){},lineTo(){}};
  global.document={createElement:()=>({width:0,height:0,getContext:()=>ctx,toDataURL:()=>sample.data})};
  try{
   const material={tipoMaterial:'GUIA',asignatura:'Lenguaje y Comunicación',temaEspecifico:'Comprensión lectora de noticias',recursosVisualesHEVA:{imagenes:true,diagramas:true}};
@@ -69,7 +69,7 @@ test('Lenguaje obtiene un organizador visual local cuando no hay imagen de catá
 
 
 test('infografías temáticas se generan en todas las asignaturas con opción de desactivarlas',()=>{
- const old=global.document;const ctx={fillRect(){},fillText(){},beginPath(){},roundRect(){},fill(){},moveTo(){},lineTo(){}};
+ const old=global.document;const ctx={fillRect(){},fillText(){},beginPath(){},roundRect(){},fill(){},stroke(){},moveTo(){},lineTo(){}};
  global.document={createElement:()=>({getContext:()=>ctx,toDataURL:()=>sample.data})};
  try{
   const cases=[['Matemática','Ecuaciones lineales','PLANTEAR'],['Ciencias Naturales','Ecosistemas','INTERACCIONES'],['Historia','Guerra Fría','ANTECEDENTES'],['Inglés','Vocabulary','SITUATION'],['Construcciones Metálicas','Soldadura y EPP','PREPARAR'],['Convivencia Social','Resolución de conflictos','PERSONAS'],['Lenguaje y Comunicación','Registros de habla','REGISTRO']];
