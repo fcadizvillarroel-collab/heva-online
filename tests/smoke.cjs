@@ -47,7 +47,7 @@ const bad=core.material({preguntasAlternativas:[{enunciado:'¿Cuál?',alternativ
 assert(core.validate(bad,{cantAlternativas:1}).some(x=>x.includes('clave inválidas')),'Never guess a missing answer key');
 const ordered=pedagogy.blocks({tipoMaterial:'GUIA',titulo:'Guía',objetivoAprendizaje:'Comprender',introduccionLectura:'Lectura',glosario:[{termino:'Concepto',definicion:'Definición'}],cierreReflexivo:'Reflexión',ticketSalida:{pregunta:'Salida'}},false);
 const glossaryIndex=ordered.findIndex(x=>x.title.startsWith('Vocabulario'));
-assert(glossaryIndex>ordered.findIndex(x=>x.title==='Ticket de salida'),'Vocabulary should follow the learning sequence');
+assert(glossaryIndex<ordered.findIndex(x=>x.title==='Ticket de salida'),'Vocabulary should precede the closing ticket');
 const teacherOrdered=pedagogy.blocks({tipoMaterial:'GUIA',titulo:'Guía',objetivoAprendizaje:'Comprender',glosario:[{termino:'Concepto',definicion:'Definición'}]},true);
 assert(teacherOrdered.findIndex(x=>x.title.startsWith('Vocabulario'))<teacherOrdered.findIndex(x=>x.title.startsWith('PAUTA DOCENTE')),'Vocabulary should precede teacher-only key');
 const recovery=require('../lib/recovery.cjs');

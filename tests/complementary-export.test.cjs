@@ -10,3 +10,14 @@ test('Word and PowerPoint blocks show relevant Mexico and Spain references separ
   assert.equal(blocks.find(b=>b.title==='Fuentes consultadas').text,'Documento chileno');
  }
 });
+
+test('rejects the broken Grecia and Roma case and preserves a complete open case',()=>{
+ const caseItem={contextoReal:'Situación simulada que presenta datos sobre Grecia y Roma.',preguntaReflexion:'¿Cuál de las siguientes alternativas describe la diferencia?'};
+ assert.equal(P.caseIntegrityIssues({casosEstudio:[caseItem]}).length,2);
+ assert.deepEqual(P.caseIntegrityIssues({casosEstudio:[{contextoReal:'La asamblea ateniense reunía a ciudadanos varones. En Roma la república contó con asambleas, Senado y magistraturas.',preguntaReflexion:'Explica una diferencia usando ambos datos.'}]}),[]);
+});
+test('guide places vocabulary before student practice and development receives seven lines',()=>{
+ const blocks=P.blocks({tipoMaterial:'GUIA',glosario:[{termino:'Polis',definicion:'Ciudad-estado.'}],actividadesGuiadas:[{consigna:'Compara Grecia y Roma.'}],preguntasDesarrollo:[{enunciado:'Explica las diferencias.'}]});
+ assert.ok(blocks.findIndex(b=>b.title==='Vocabulario · Polis')<blocks.findIndex(b=>b.title==='Práctica con apoyo 1'));
+ assert.equal(blocks.find(b=>b.kind==='answer-space').lines,7);
+});

@@ -4,11 +4,20 @@ function download(blob,name){let a=document.createElement('a'),url=URL.createObj
 async function word(m,teacher=false){
  if(!root.docx)throw Error('No se cargó el exportador Word local. Recarga la página.');
  const material=HEVA.material(m),visual=root.HEVATemplates.layout(material);
- const {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType,Footer,PageNumber}=root.docx;
+ const {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType,Footer,PageNumber,Table,TableRow,TableCell,WidthType}=root.docx;
  const originalBlocks=HEVA.blocks(material,teacher),blocks=root.HEVAGuideVisuals?.plan(material,originalBlocks,root.HEVAContextAssets,HEVA.blocks(material,false).length)||originalBlocks;
  const main=visual.theme.main,ink=visual.theme.ink,font=material.accesibilidadVisual?.fuente||'Arial',children=[];
  const decorativeBoxes=root.HEVASlideDesign?.options(material)?.recuadros!==false;
  const line=(value,opts={})=>new Paragraph({children:[new TextRun({text:String(value),size:opts.size||visual.wordSize,font,characterSpacing:Math.round((material.accesibilidadVisual?.espaciado||0)*(opts.size||visual.wordSize)*10),bold:!!opts.bold,color:opts.color||ink})],spacing:{before:opts.before||0,after:opts.after??110},...(opts.box?{shading:{type:'clear',fill:opts.fill||visual.theme.background},border:{left:{color:opts.rule||main,size:16,space:8,style:'single'}},indent:{left:160,right:100}}:{}),keepNext:!!opts.keepNext,keepLines:!!opts.keepLines});
+ const writeTable=headings=>new Table({
+  width:{size:100,type:WidthType.PERCENTAGE},
+  rows:[headings,...Array.from({length:3},()=>headings.map(()=> ' '))].map((row,index)=>new TableRow({
+   cantSplit:true,tableHeader:index===0,
+   children:row.map(text=>new TableCell({children:[line(text,{bold:index===0,after:170})]}))
+  }))
+ });
+ const responseRule={color:'8A8A8A',size:4,style:'single'};
+ const answerLine=keepNext=>new Paragraph({children:[new TextRun({text:' ',size:visual.wordSize})],border:{bottom:responseRule,between:responseRule},spacing:{after:155},keepLines:true,keepNext});
  children.push(line('ESCUELA HÉCTOR VALENZUELA CEA · EPJA',{bold:true,color:main,size:Math.max(20,visual.large?visual.wordSize:20),after:160,keepNext:true}));
  children.push(new Paragraph({text:material.titulo||'Material educativo',heading:HeadingLevel.HEADING_1,spacing:{after:220},keepNext:true}));
  children.push(line([material.asignatura,material.nivel,material.temaEspecifico].filter(Boolean).join(' · '),{color:main,bold:true,after:220,box:decorativeBoxes,keepNext:true}));
@@ -19,7 +28,7 @@ async function word(m,teacher=false){
    // solo al final de una página y las opciones aparezcan en la siguiente.
    const next=blocks[blockIndex+1];
    const keepNext=Boolean(next?.kind==='option'&&next.group===block.group);
-   children.push(line(block.title+' '+block.text,{after:115,keepNext,keepLines:true}));
+   children.push(line((teacher?'':'○ ')+block.title+' '+block.text,{after:85,keepNext,keepLines:true}));
    continue;
   }
   const purpose=wordPurpose(block),tinted=decorativeBoxes&&!visual.large;
@@ -33,13 +42,23 @@ async function word(m,teacher=false){
    }
    continue;
   }
+  const next=blocks[blockIndex+1];
+  const response=next?.kind==='answer-space'&&!teacher;
+  if(block.kind==='answer-space'&&!teacher){
+   for(let n=0;n<block.lines;n++)children.push(answerLine(n+1<block.lines));
+   continue;
+  }
   const extra=block.guideVisual;
   if(!extra?.chart&&!extra?.diagram&&!extra?.comparison&&!extra?.timeline)for(const paragraph of String(block.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean)){
-   children.push(line(paragraph,{after:140,box:!visual.large&&tinted&&(!!extra?.box||purpose==='objective'||purpose==='example'),rule:purpose==='example'?visual.theme.accent:main,keepNext:block.kind==='question'||/^ejemploGuiado\.pasos\.\d+\.accion$/.test(block.path||'')}));
+   children.push(line(paragraph,{after:140,box:!visual.large&&tinted&&(!!extra?.box||purpose==='objective'||purpose==='example'),rule:purpose==='example'?visual.theme.accent:main,keepLines:!!response,keepNext:!!response||block.kind==='question'||/^ejemploGuiado\.pasos\.\d+\.accion$/.test(block.path||'')}));
   }
   if(extra)children.push(...root.HEVAGuideVisuals.render(root.docx,extra,line,visual.theme));
   if(!teacher&&/preguntaReflexion$|actividadesGuiadas\.\d+\.consigna$|actividadAutonoma\.consigna$/.test(block.path||'')){
-   for(let j=0;j<3;j++)children.push(new Paragraph({children:[new TextRun({text:' ',size:visual.wordSize})],border:{bottom:{color:'8A8A8A',size:4,style:'single'}},spacing:{after:155}}));
+   const headingPair=String(block.text).match(/(?:tabla|cuadro)[^.!?\n]{0,100}dos columnas\s*\(\s*['“"]([^'”"]{1,35})['”"]\s*y\s*['“"]([^'”"]{1,35})['”"]\s*\)/i);
+   if(headingPair){children.push(writeTable(headingPair.slice(1)));continue;}
+   const explicit=String(block.text).match(/(?:de\s+)?(\d+)\s*(?:a|–|-)\s*(\d+)\s+l[ií]neas/i);
+   const count=explicit?Math.min(8,Math.max(2,Number(explicit[2]))):3;
+   for(let j=0;j<count;j++)children.push(answerLine(false));
   }
  }
  const styles={default:{
@@ -69,6 +88,7 @@ function textWidth(value,size){
 function lineCount(value,width,size){const limit=width*72;let count=0;for(const paragraph of String(value).split('\n')){let used=0;count++;for(const word of paragraph.split(/\s+/).filter(Boolean)){const w=textWidth(word,size),gap=used?textWidth(' ',size):0;if(used&&used+gap+w>limit){count++;used=0;}if(w>limit){count+=Math.ceil(w/limit)-1;used=w%limit;}else used+= (used?gap:0)+w;}}return count;}
 function fitsText(lines,width,height,size){return lineCount(lines.join('\n\n'),width,size)*size*1.28<=Math.max(0,height-.12)*72;}
 const SLIDE_PARAGRAPH_GAP_PT=12;
+const chronologyEntry=/^\s*(\d{1,4}(?:\s+[ad]\.\s*C\.)?)\s*:\s*(\S.*)$/i;
 const PLANNING_TEXT={width:11.4,height:4.55,size:22,gap:6};
 function fitsSlideParagraphs(lines,width,height,size,gap=SLIDE_PARAGRAPH_GAP_PT){
  const textPt=lineCount(lines.join('\n'),width,size)*size*1.28;
@@ -90,7 +110,7 @@ function paginatePresentation(section,large=false){
     root.HEVASlideDesign?.structuredFlow?.(dataRows)?.items.every(entry=>fitsText([entry.text],3.08,2.55,26)))return[dataRows];
  // Keep five or six short, explicitly dated events together for a readable
  // two-row timeline. Long events retain the normal pagination instead.
- if(!compact&&!question&&section.visualOptions?.diagramas!==false&&!section.image&&visualKind(section.title,dataRows)==='chronology'&&dataRows.length>=5&&dataRows.length<=6&&dataRows.every(line=>/^\d{3,4}\s*:\s*\S/.test(line)&&fitsText([line.replace(/^\d{3,4}\s*:\s*/,'')],3.18,1.13,21)))return[dataRows];
+ if(!compact&&!question&&section.visualOptions?.diagramas!==false&&!section.image&&visualKind(section.title,dataRows)==='chronology'&&dataRows.length>=5&&dataRows.length<=6&&dataRows.every(line=>chronologyEntry.test(line)&&fitsText([line.match(chronologyEntry)[2]],3.18,1.13,21)))return[dataRows];
  const fitsPage=(lines,pageWidth=width,pageHeight=height)=>question?fitsText([lines.join('\n')],pageWidth,pageHeight,size):fitsSlideParagraphs(lines,pageWidth,pageHeight,size,gap);
  const finalOptions=question&&dataRows.length>4?dataRows.slice(-4):[];
  const keepOptions=finalOptions.length===4&&finalOptions.every((line,i)=>line.startsWith('ABCD'[i]+') '))&&fitsText([finalOptions.join('\n')],11.0,4.05,size);
@@ -163,7 +183,7 @@ function drawSemanticVisual(ppt,theme,slide,title,lines){
  // Cronologías extensas: dos filas de tres hechos, con años tomados
  // literalmente del texto. Cada etiqueta y descripción permanece editable.
  if(kind==='chronology'&&lines.length>=5&&lines.length<=6){
-  const matches=lines.map(line=>String(line).match(/^\s*(\d{3,4})\s*:\s*(\S.+)$/));
+  const matches=lines.map(line=>String(line).match(chronologyEntry));
   if(matches.every(Boolean)&&matches.every(m=>fitsText([m[2]],3.18,1.13,21))){
    tx(title,.8,.83,11.7,.9,31,theme.main,true);
    matches.forEach((m,i)=>{
@@ -247,7 +267,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
   slide.addChart(ppt.ChartType.bar,[{name:chart.unit,labels:chart.labels,values:chart.values}],{x:6.45,y:2.65,w:5.95,h:3.65,barDir:'bar',showLegend:false,showValue:true,showTitle:false,catAxisLabelFontSize:18,valAxisLabelFontSize:14,dataLabelFontSize:18,valAxisMinVal:0,chartColors:[theme.main],showBorder:false,showCatName:false,showShadow:false});
   return;
  }
- const addPicture=()=>{const box=root.HEVASlideDesign.contain(illustration,{x:8.45,y:1.75,w:4.03,h:4.82});slide.addImage({data:illustration.data,...box,altText:illustration.alt});if(illustration.generated)text('IMAGEN ILUSTRATIVA GENERADA',8.45,6.66,4.03,.18,9,main);if(typeof slide.addNotes==='function')slide.addNotes(illustration.alt);};
+ const addPicture=()=>{const box=root.HEVASlideDesign.contain(illustration,{x:8.45,y:1.75,w:4.03,h:4.82});slide.addImage({data:illustration.data,...box,altText:illustration.alt});if(typeof slide.addNotes==='function')slide.addNotes(illustration.alt);};
  if(question){
   if(!illustration&&resources.recuadros)slide.addShape(ppt.ShapeType.roundRect,{x:.8,y:2.2,w:11.73,h:4.4,rectRadius:.12,line:{color:theme.accent,width:1},fill:{color:theme.panel||'FFFFFF'}});
   text(clean.join('\n'),illustration ? .86 : 1.15,illustration ? 2.35 : 2.4,illustration ? 6.7 : 11.0,illustration ? 4.1 : 4.05,26,ink);
