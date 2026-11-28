@@ -21,3 +21,11 @@ test('guide places vocabulary before student practice and development receives s
  assert.ok(blocks.findIndex(b=>b.title==='Vocabulario · Polis')<blocks.findIndex(b=>b.title==='Práctica con apoyo 1'));
  assert.equal(blocks.find(b=>b.kind==='answer-space').lines,7);
 });
+
+test('the Greece and Rome comparison selects the topical sources from Mexico and Spain',()=>{
+ const references=I.references({asignatura:'Estudios Sociales',temaEspecifico:'Comparar Grecia y Roma'});
+ assert.deepEqual(references.map(r=>r.id),['SEP_MX_GRECIA_ROMA','INTEF_ES_POLITICA_GRECIA_ROMA']);
+ const blocks=P.blocks({tipoMaterial:'GUIA',referenciasDidacticasComplementarias:references});
+ assert.ok(blocks.some(b=>b.text.includes('Herencias de Grecia y Roma')));
+ assert.ok(blocks.some(b=>b.text.includes('Los sistemas políticos en Grecia y Roma')));
+});
