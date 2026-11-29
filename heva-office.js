@@ -1,11 +1,20 @@
 (function(root){
 const safeName=s=>s.replace(/[^\p{L}\p{N} -]/gu,'').slice(0,90)||'HEVA_material';
 function download(blob,name){let a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
+function wordBlocks(material,teacher){
+ const blocks=HEVA.blocks(material,teacher);
+ return root.HEVAGuideVisuals?.plan(material,blocks,root.HEVAContextAssets,HEVA.blocks(material,false).length)||blocks;
+}
+const hasWrittenActivity=block=>/preguntaReflexion$|actividadesGuiadas\.\d+\.consigna$|actividadAutonoma\.consigna$/.test(block.path||'');
+function tableHeadings(block,teacher){
+ if(teacher||!hasWrittenActivity(block))return null;
+ return String(block.text).match(/(?:tabla|cuadro)[^.!?\n]{0,100}dos columnas\s*\(\s*['“"]([^'”"]{1,35})['”"]\s*y\s*['“"]([^'”"]{1,35})['”"]\s*\)/i)?.slice(1)||null;
+}
 async function word(m,teacher=false){
  if(!root.docx)throw Error('No se cargó el exportador Word local. Recarga la página.');
  const material=HEVA.material(m),visual=root.HEVATemplates.layout(material);
  const {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType,Footer,PageNumber,Table,TableRow,TableCell,WidthType}=root.docx;
- const originalBlocks=HEVA.blocks(material,teacher),blocks=root.HEVAGuideVisuals?.plan(material,originalBlocks,root.HEVAContextAssets,HEVA.blocks(material,false).length)||originalBlocks;
+ const blocks=wordBlocks(material,teacher);
  const main=visual.theme.main,ink=visual.theme.ink,font=material.accesibilidadVisual?.fuente||'Arial',children=[];
  const decorativeBoxes=root.HEVASlideDesign?.options(material)?.recuadros!==false;
  const line=(value,opts={})=>new Paragraph({children:[new TextRun({text:String(value),size:opts.size||visual.wordSize,font,characterSpacing:Math.round((material.accesibilidadVisual?.espaciado||0)*(opts.size||visual.wordSize)*10),bold:!!opts.bold,color:opts.color||ink})],spacing:{before:opts.before||0,after:opts.after??110},...(opts.box?{shading:{type:'clear',fill:opts.fill||visual.theme.background},border:{left:{color:opts.rule||main,size:16,space:8,style:'single'}},indent:{left:160,right:100}}:{}),keepNext:!!opts.keepNext,keepLines:!!opts.keepLines});
@@ -53,9 +62,9 @@ async function word(m,teacher=false){
    children.push(line(paragraph,{after:140,box:!visual.large&&tinted&&(!!extra?.box||purpose==='objective'||purpose==='example'),rule:purpose==='example'?visual.theme.accent:main,keepLines:!!response,keepNext:!!response||block.kind==='question'||/^ejemploGuiado\.pasos\.\d+\.accion$/.test(block.path||'')}));
   }
   if(extra)children.push(...root.HEVAGuideVisuals.render(root.docx,extra,line,visual.theme));
-  if(!teacher&&/preguntaReflexion$|actividadesGuiadas\.\d+\.consigna$|actividadAutonoma\.consigna$/.test(block.path||'')){
-   const headingPair=String(block.text).match(/(?:tabla|cuadro)[^.!?\n]{0,100}dos columnas\s*\(\s*['“"]([^'”"]{1,35})['”"]\s*y\s*['“"]([^'”"]{1,35})['”"]\s*\)/i);
-   if(headingPair){children.push(writeTable(headingPair.slice(1)));continue;}
+  if(!teacher&&hasWrittenActivity(block)){
+   const headings=tableHeadings(block,teacher);
+   if(headings){children.push(writeTable(headings));continue;}
    const explicit=String(block.text).match(/(?:de\s+)?(\d+)\s*(?:a|–|-)\s*(\d+)\s+l[ií]neas/i);
    const count=explicit?Math.min(8,Math.max(2,Number(explicit[2]))):3;
    for(let j=0;j<count;j++)children.push(answerLine(false));
@@ -301,6 +310,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
      text(entry.label.toUpperCase(),x+.32,2.75,4.96,.45,17,theme.main,true);
      text(entry.text,x+.32,3.54,4.96,2.35,25,theme.ink);
    });
+   slide.hevaComparison=true;
    slide.hevaVisualType=pair.some(entry=>/Registro (formal|informal)/.test(entry.label))?'dialogue':'diagram';return;
  }
  if(relation){
@@ -380,7 +390,7 @@ function presentationPages(material,teacher=false){
  const isPresentation=String(material.tipoMaterial||'').toUpperCase()==='PRESENTACION'&&Array.isArray(material.diapositivas)&&material.diapositivas.length>0;
  let sections=[];
  if(isPresentation){
-  sections=material.diapositivas.map((d,i)=>({title:d.titulo||'Diapositiva '+(i+1),text:slideText(d.contenido),kind:'slide',role:d.funcion||'',image:d.imagenHEVA,hideImage:d.ocultarImagenHEVA===true,notes:teacher?(d.notasDocente||''):''}));
+  sections=material.diapositivas.map((d,i)=>({title:d.titulo||'Diapositiva '+(i+1),text:slideText(d.contenido),kind:'slide',origin:'slide-'+i,role:d.funcion||'',image:d.imagenHEVA,hideImage:d.ocultarImagenHEVA===true,notes:teacher?(d.notasDocente||''):''}));
   sections.push(...(root.HEVAPedagogy?.complementaryReferences(material)||[]));
  }else{
   const blocks=[];
@@ -397,7 +407,7 @@ function presentationPages(material,teacher=false){
    else if(companion&&fitsSlideParagraphs([previous.text,labeled],11.0,4.05,26))previous.text+='\n'+labeled;
    else blocks.push({...item});
   }
-  sections=blocks.map(item=>({title:item.title,text:slideText(item.text),kind:item.kind||'section',fields:item.fields,image:item.image,hideImage:item.hideImage}));
+  sections=blocks.map(item=>({title:item.title,text:slideText(item.text),kind:item.kind||'section',origin:item.path||item.title,fields:item.fields,image:item.image,hideImage:item.hideImage}));
  }
  const story=root.HEVAPedagogy?.newsText(material);if(isPresentation&&story)sections.unshift({title:'Noticia didáctica · SIMULADA',text:story,kind:'resource'});
  sections=root.HEVASlideDesign?.decorate(material,sections,root.HEVAGuideVisuals?.enabled(material)&&root.HEVASlideDesign.image(material.imagenGuiaHEVA)?{}:root.HEVAContextAssets)||sections;
@@ -442,9 +452,9 @@ function slideChromeType(page,index){
 // Preview records exactly the shapes and text boxes used by the PPTX renderer.
 function preview(m,teacher=false){
  const material=HEVA.material(m),visual=root.HEVATemplates.layout(material),pages=presentationPages(material,teacher),record=[];
- const ppt={ChartType:{bar:'bar'},ShapeType:{rect:'rect',roundRect:'roundRect',line:'line',downArrow:'downArrow'},addSlide(){const page={elements:[],background:{color:visual.theme.background}};record.push(page);return Object.defineProperties({addChart:(chartType,data,options)=>page.elements.push({kind:'chart',chartType,data,...options}),addImage:(options)=>page.elements.push({kind:'image',...options}),addShape:(shape,options)=>page.elements.push({kind:'shape',shape,...options}),addText:(text,options)=>page.elements.push({kind:'text',text:String(text),...options}),addNotes:()=>{}},{background:{set(v){page.background=v}},hevaVisualType:{set(v){page.visualKind=v}}});}};
+ const ppt={ChartType:{bar:'bar'},ShapeType:{rect:'rect',roundRect:'roundRect',line:'line',downArrow:'downArrow'},addSlide(){const page={elements:[],background:{color:visual.theme.background}};record.push(page);return Object.defineProperties({addChart:(chartType,data,options)=>page.elements.push({kind:'chart',chartType,data,...options}),addImage:(options)=>page.elements.push({kind:'image',...options}),addShape:(shape,options)=>page.elements.push({kind:'shape',shape,...options}),addText:(text,options)=>page.elements.push({kind:'text',text:String(text),...options}),addNotes:()=>{}},{background:{set(v){page.background=v}},hevaVisualType:{set(v){page.visualKind=v}},hevaComparison:{set(v){page.comparison=v}}});}};
  renderCover(ppt,visual.theme,material,pages.length+1);
- pages.forEach((page,i)=>{const slide=addChrome(ppt,visual.theme,slideChromeType(page,i),i+2,pages.length+1);if(visual.large){const add=slide.addText;slide.addText=(text,options)=>add(text,{...options,fontSize:(options.fontSize>=17?Math.max(26,options.fontSize):options.fontSize)});}addContent(ppt,visual.theme,slide,page.title,page.lines,page.kind,i,page);});
+ pages.forEach((page,i)=>{const slide=addChrome(ppt,visual.theme,slideChromeType(page,i),i+2,pages.length+1);if(visual.large){const add=slide.addText;slide.addText=(text,options)=>add(text,{...options,fontSize:(options.fontSize>=17?Math.max(26,options.fontSize):options.fontSize)});}addContent(ppt,visual.theme,slide,page.title,page.lines,page.kind,i,page);record.at(-1).origin=page.origin;});
  return {pages:record,visualSummary:{interiorPages:record.length-1,interiorImages:record.slice(1).reduce((n,p)=>n+p.elements.filter(x=>x.kind==='image').length,0),charts:record.reduce((n,p)=>n+p.elements.filter(x=>x.kind==='chart').length,0),diagrams:record.filter(p=>p.visualKind==='diagram').length,composedPages:record.slice(1).filter(p=>p.elements.some(x=>x.kind==='shape'&&x.shape==='roundRect')).length,cardPages:record.filter(p=>p.visualKind==='cards').length},width:13.333,height:7.5,limitation:'Comparte paginación y geometría con PPTX. Las fuentes y saltos de línea pueden variar en PowerPoint; comprobar el archivo final.'};
 }
 async function powerpoint(m,teacher=false){
@@ -459,8 +469,46 @@ async function powerpoint(m,teacher=false){
  await ppt.writeFile({fileName:safeName(material.titulo)+(teacher?'_docente':'_estudiante')+'.pptx'});return ppt;
 }
 
-function auditExport(m,teacher=false){
+const requirements=[
+ {type:'map',label:'mapa',match:/\b(?:mapa descrito\s+[a-z]+-?\d+|(?:usa|utili[cz]\w*|observa|consulta|locali[cz]\w*|analiza)\s+(?:los?\s+datos\s+(?:del|de la)\s+|(?:el|un)\s+)mapa|mapa\s+(?:adjunto|incluido|siguiente))\b/i},
+ {type:'table',label:'tabla',match:/\b(?:tabla|cuadro)\s+(?:adjunt[oa]|incluid[oa]|siguiente)|\b(?:completa|utili[cz]\w*|rellena|observa|consulta|analiza)\s+(?:la|el|una|un)\s+(?:tabla|cuadro)(?:\s+(?:comparativ[oa]|de datos|simple|de doble entrada)|\s+(?:adjunt[oa]|incluid[oa]|siguiente))/i},
+ {type:'chart',label:'gráfico',match:/\b(?:gr[aá]fico\s+(?:adjunto|incluido|siguiente)|(?:observa|consulta|analiza|interpreta)\s+(?:el|un)\s+gr[aá]fico)\b/i}
+];
+function resourceAudit(material,teacher,format){
+ const ppt=format==='PowerPoint',slides=ppt?preview(material,teacher).pages.slice(1):[];
+ const blocks=ppt?presentationPages(material,teacher):wordBlocks(material,teacher);
+ const reports=[],seen=new Set();
+ for(const block of blocks){
+  if(block.kind==='sources'||block.kind==='resource')continue;
+  const location=block.origin||block.path||block.title;
+  const relevant=ppt?slides.filter(page=>page.origin&&page.origin===location):[];
+  for(const {type,label,match} of requirements){
+   const text=ppt?block.lines.join('\n'):String(block.text||'');
+   const key=location+'|'+type;
+   if(seen.has(key)||!match.test(text))continue;
+   seen.add(key);
+   const image=ppt?relevant.flatMap(page=>page.elements.filter(el=>el.kind==='image')):[block.guideVisual?.image].filter(Boolean);
+   const available=type==='map'?image.some(el=>/\bmapa\b/i.test(el.altText||el.alt||'')):
+    type==='chart'?(ppt?relevant.some(page=>page.elements.some(el=>el.kind==='chart')):!!block.guideVisual?.chart):
+    (!ppt&&Boolean(tableHeadings(block,teacher)||block.guideVisual?.comparison||block.guideVisual?.timeline))||
+    (ppt&&relevant.some(page=>page.comparison===true));
+   if(!available)reports.push({level:'warning',code:'RECURSO_SIN_CONFIRMAR',location,detail:'«'+block.title.replace(/ · continuación.*$/,'')+'» pide un recurso ('+label+') que no se pudo confirmar en '+format+'. Adjunta el recurso o redacta una consigna autosuficiente.'});
+  }
+ }
+ if(ppt){
+  const counts=new Map();
+  for(const page of blocks)if(page.origin)counts.set(page.origin,(counts.get(page.origin)||0)+1);
+  for(const block of blocks)if(counts.get(block.origin)>1&&block.design==='activity'&&!block.title.includes(' · continuación')){
+   reports.push({level:'warning',code:'ACTIVIDAD_FRAGMENTADA',location:block.origin,detail:'«'+block.title+'» ocupa '+counts.get(block.origin)+' diapositivas. Revisa que datos, consigna y producto puedan leerse juntos.'});
+  }
+ }
+ return reports;
+}
+function auditExport(m,teacher=false,format){
  const material=HEVA.material(m),blocks=HEVA.blocks(material,teacher),issues=[];
+ for(const selected of format==='Ambos'?['Word','PowerPoint']:[format]){
+  if(selected==='Word'||selected==='PowerPoint')issues.push(...resourceAudit(material,teacher,selected));
+ }
  const text=blocks.map(b=>String(b.text||'')).join('\n');
  const isPresentation=String(material.tipoMaterial||'').toUpperCase()==='PRESENTACION';
  const slides=isPresentation?presentationPages(material,teacher).length+1:0;
