@@ -131,21 +131,24 @@ function subjectVisual(section,topic,subject){
  try{
   const canvas=document.createElement('canvas');canvas.width=1000;canvas.height=550;
   const ctx=canvas.getContext('2d');if(!ctx)return null;
-  ctx.fillStyle='#FFF8EE';ctx.fillRect(0,0,1000,550);
-  ctx.fillStyle='#7B2837';ctx.font='bold 36px Arial';ctx.fillText(group.title,50,76);
-  ctx.font='22px Arial';ctx.fillStyle='#554A42';ctx.fillText('Organizador visual de apoyo · HEVA',50,118);
+  ctx.fillStyle='#FAF7F1';ctx.fillRect(0,0,1000,550);
+  ctx.fillStyle='#793645';ctx.fillRect(54,59,48,6);
+  ctx.fillStyle='#292023';ctx.font='bold 42px Arial';ctx.fillText(group.title,54,125,892);
+  ctx.strokeStyle='#D8C9BD';ctx.lineWidth=2;
   for(let i=0;i<3;i++){
-   const x=38+i*332,y=200;ctx.fillStyle=i===1?'#F5E1BC':'#E9DDD2';ctx.beginPath();ctx.roundRect(x,y,290,190,18);ctx.fill();
-   ctx.fillStyle='#742B39';ctx.font='bold 22px Arial';ctx.fillText(group.labels[i],x+16,y+70);
-   ctx.font='19px Arial';ctx.fillStyle='#3F3A36';ctx.fillText(group.notes[i],x+16,y+113);
-   if(i<2){ctx.fillStyle='#A55C31';ctx.beginPath();ctx.moveTo(x+294,y+83);ctx.lineTo(x+326,y+97);ctx.lineTo(x+294,y+111);ctx.fill();}
+   const x=54+i*307,y=203;
+   ctx.fillStyle=i===1?'#F7EDE1':'#FFFFFF';ctx.beginPath();ctx.roundRect(x,y,278,180,12);ctx.fill();ctx.stroke();
+   ctx.fillStyle='#793645';ctx.font='bold 23px Arial';ctx.fillText(group.labels[i],x+19,y+63,240);
+   ctx.fillStyle='#332B28';ctx.font='23px Arial';ctx.fillText(group.notes[i],x+19,y+117,240);
+   if(i<2){ctx.fillStyle='#793645';ctx.font='bold 24px Arial';ctx.fillText('→',x+280,y+96,24);}
   }
-  ctx.font='18px Arial';ctx.fillStyle='#66564C';ctx.fillText('Esquema didáctico general; no sustituye ejemplos específicos ni fuentes',50,485);
+  ctx.fillStyle='#56483F';ctx.font='19px Arial';ctx.fillText('Esquema de apoyo · HEVA',54,467);
   return image({data:canvas.toDataURL('image/png'),width:1000,height:550,alt:'Organizador visual: '+group.labels.join(' → '),generated:true});
  }catch{return null;}
 }
-function decorate(m,sections,assets={}){const topic=norm([m.asignatura,m.titulo,m.temaEspecifico,m.objetivoAprendizaje,m.planGeneracion?.temaEspecifico].join(' ')),family=visualFamily(m.asignatura||m.planGeneracion?.asignatura||m.titulo||''),used=new Set();let generatedCount=0;return sections.map((s,i)=>{const prefs=options(m),out={...s,design:role(s),visualOptions:prefs},own=image(s.image);if(!prefs.imagenes||s.hideImage)return{...out,image:null};if(own)return{...out,image:own};if(!['PRESENTACION','GUIA','TALLER','ACCESIBLE'].includes(m.tipoMaterial)||m.accesibilidadVisual?.contraste||i===0||out.design==='activity'||out.design==='closing'||out.design==='opening')return out;const words=norm(s.title+' '+s.text);for(const rule of rules){const asset=image(assets[rule.id]);if(asset&&!used.has(rule.id)&&rule.topic.test(topic)&&rule.slide.test(words)&&(rule.id!=='seguridad'||family==='tecnica')&&!(family==='tecnica'&&rule.id==='lenguaje')){used.add(rule.id);return{...out,image:asset};}}// Preferir una secuencia de contenido editable antes de un organizador genérico.
+function decorate(m,sections,assets={}){const topic=norm([m.asignatura,m.titulo,m.temaEspecifico,m.objetivoAprendizaje,m.planGeneracion?.temaEspecifico].join(' ')),family=visualFamily(m.asignatura||m.planGeneracion?.asignatura||m.titulo||''),used=new Set();let generatedCount=0;return sections.map((s,i)=>{const prefs=options(m),out={...s,design:role(s),visualOptions:prefs},own=image(s.image);if(!prefs.imagenes||s.hideImage)return{...out,image:null};if(own)return{...out,image:own};if(!['PRESENTACION','GUIA','TALLER','ACCESIBLE'].includes(m.tipoMaterial)||m.accesibilidadVisual?.contraste||i===0||out.design==='activity'||out.design==='closing'||out.design==='opening')return out;const words=norm(s.title+' '+s.text);if(prefs.recuadros&&/\bgrecia\b/.test(words)&&/\broma\b/.test(words)&&comparisonPairs(String(s.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean)))return out;for(const rule of rules){const asset=image(assets[rule.id]);if(asset&&!used.has(rule.id)&&rule.topic.test(topic)&&rule.slide.test(words)&&(rule.id!=='seguridad'||family==='tecnica')&&!(family==='tecnica'&&rule.id==='lenguaje')){used.add(rule.id);return{...out,image:asset};}}// Preferir una secuencia de contenido editable antes de un organizador genérico.
  if(prefs.diagramas&&structuredFlow(String(s.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean)))return out;
+ if(/\bgrecia\b/.test(topic)&&/\broma\b/.test(topic))return out;
  if(generatedCount<3&&prefs.diagramas){const generated=subjectVisual(s,topic,m.asignatura||m.planGeneracion?.asignatura||'');const key='infografia:'+String(generated?.alt||'');if(generated&&!used.has(key)){used.add(key);generatedCount++;return{...out,image:generated};}}return out;});}
 function contain(asset,box){const ratio=asset.width/asset.height,w=Math.min(box.w,box.h*ratio),h=w/ratio;return{x:box.x+(box.w-w)/2,y:box.y+(box.h-h)/2,w,h};}
 function dataChart(lines){
@@ -162,7 +165,7 @@ function comparisonPairs(lines){
  if(!Array.isArray(lines)||lines.length!==2)return null;
  const matches=lines.map(x=>String(x||'').trim().match(/^([^:\n]{2,35}):\s*(\S[\s\S]{1,550})$/));
  if(matches.some(x=>!x))return null;
- const pairs=[['formal','informal'],['causa','consecuencia'],['problema','solucion'],['antes','despues'],['ventaja','desventaja'],['riesgo','prevencion'],['situacion','decision'],['hecho','interpretacion']];
+ const pairs=[['grecia','roma'],['formal','informal'],['causa','consecuencia'],['problema','solucion'],['antes','despues'],['ventaja','desventaja'],['riesgo','prevencion'],['situacion','decision'],['hecho','interpretacion']];
  const a=norm(matches[0][1]).trim(),b=norm(matches[1][1]).trim();
  if(!pairs.some(([x,y])=>(a===x&&b===y)||(a===y&&b===x)))return null;
  if(norm(matches[0][2])===norm(matches[1][2]))return null;

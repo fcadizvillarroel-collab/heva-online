@@ -20,6 +20,13 @@ if(require.main===module)(async()=>{
  };
 
  const guide=fixture();
+ const refs=require('../lib/international-didactic-bridge.cjs');
+ guide.referenciasDidacticasComplementarias=refs.references({asignatura:'Estudios Sociales',temaEspecifico:'Revolución Industrial'});
+ const slides=fixture('PRESENTACION');
+ slides.referenciasDidacticasComplementarias=guide.referenciasDidacticasComplementarias;
+ const refSlides=await page.evaluate(m=>HEVAOffice.preview(m).pages.flatMap(x=>x.elements.map(e=>e.text||'')),slides);
+ assert.ok(refSlides.some(text=>text.includes('España')&&text.includes('INTEF')));
+
  await page.waitForFunction(()=>document.documentElement.dataset.hevaTestAccordions==='ready');
  await page.evaluate(m=>{materialActual=m;renderizarDocumentoEnPantalla();cambiarHerramienta('crear')},guide);
  const resultStage=page.locator('details#heva-stage-4');
@@ -184,5 +191,12 @@ if(require.main===module)(async()=>{
  },quiz),[0,1,'Una']);
  await analytics.screenshot({path:'/tmp/heva-qa/fase3-resultados.png'});
  await context.setOffline(false);
- assert.deepEqual(errors,[]);console.log(JSON.stringify({browser:'Chromium',checks:['abrir interfaz','editor de bloques','ajustes accesibles','lectura por sección','comparación','Word real','PPTX real','vista previa','reordenar y referencias','deshacer','encargo offline','persistencia de acceso','perfil de curso offline tras recarga','paquete de unidad','unidad interdisciplinaria y respaldo curricular','seguimiento curricular e informe','intercambio y búsqueda en banco','comparación agregada y CSV offline','búsqueda por conceptos y Moodle XML'],pageErrors:errors,artifacts:'/tmp/heva-qa'}));await browser.close();
+ const missingMap=fixture();
+ missingMap.actividadesGuiadas[0].consigna='Observa el mapa adjunto y explica la ubicación.';
+ await page.evaluate(m=>{materialActual=m;renderizarDocumentoEnPantalla()},missingMap);
+ await page.evaluate(()=>prepararExportacionHEVA('Word'));
+ const control=page.locator('#heva-export-dialog');
+ await control.getByText(/Práctica con apoyo 1.*recurso.*mapa.*Word/).waitFor();
+ await control.getByRole('button',{name:'Volver a editar'}).click();
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({browser:'Chromium',checks:['abrir interfaz','editor de bloques','ajustes accesibles','lectura por sección','comparación','Word real','PPTX real','vista previa','reordenar y referencias','deshacer','encargo offline','persistencia de acceso','perfil de curso offline tras recarga','paquete de unidad','unidad interdisciplinaria y respaldo curricular','seguimiento curricular e informe','intercambio y búsqueda en banco','comparación agregada y CSV offline','búsqueda por conceptos y Moodle XML','aviso de recurso antes de exportar'],pageErrors:errors,artifacts:'/tmp/heva-qa'}));await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

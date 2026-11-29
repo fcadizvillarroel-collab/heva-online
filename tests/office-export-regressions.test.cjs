@@ -136,3 +136,25 @@ test('editorial and clean PowerPoint covers honor the image opt-in',async()=>{
   assert.equal(slides[before].images.length,0);
  }
 });
+
+test('Word checks worksheet tables, absent resources and decorative mentions across subjects',()=>{
+ const blocks=[
+  {title:'Historia: práctica',path:'actividadesGuiadas.0.consigna',text:"Utilice una tabla simple dividida en dos columnas ('Grecia' y 'Roma')."},
+  {title:'Ciencias: práctica',path:'actividadesGuiadas.1.consigna',text:'Interpreta el gráfico adjunto.'},
+  {title:'Geografía: práctica',path:'actividadAutonoma.consigna',text:'Consulta el mapa adjunto.'},
+  {title:'Lenguaje: lectura',path:'introduccionLectura',text:'La autora publicó un relato sobre un mapa.'}
+ ];
+ const result=office().auditExport({tipoMaterial:'GUIA',blocks},false,'Word');
+ const warnings=result.issues.filter(i=>i.code==='RECURSO_SIN_CONFIRMAR');
+ assert.deepEqual(Array.from(warnings,i=>i.location),['actividadesGuiadas.1.consigna','actividadAutonoma.consigna']);
+});
+
+test('PowerPoint groups resource warnings by source slide when export paginates',()=>{
+ const material={tipoMaterial:'PRESENTACION',diapositivas:[
+  {titulo:'Aplicación en Historia',contenido:['Observa el mapa adjunto.',Array(110).fill('Analiza la ubicación de cada territorio y presenta tu justificación.').join(' ')]},
+  {titulo:'Aplicación en Ciencias',contenido:['Interpreta el gráfico adjunto y estima la tendencia.']}
+ ]};
+ const result=office().auditExport(material,false,'PowerPoint');
+ const warnings=result.issues.filter(i=>i.code==='RECURSO_SIN_CONFIRMAR');
+ assert.deepEqual(Array.from(warnings,i=>i.location),['slide-0','slide-1']);
+});
