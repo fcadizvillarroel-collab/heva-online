@@ -30,3 +30,12 @@ test('mantiene en la pauta el criterio y la ponderación de cada ítem',()=>{
   ['LECT-1 · Lectura 1','Interpretar','Cita el estímulo','3','60,0 %']]);
  assert.match(teacher.at(-1).text,/3,500 puntos → 4,0/);
 });
+
+test('los datos de aplicación de una evaluación actual muestran un solo puntaje canónico',()=>{
+ const blocks=H.blocks({...exam,versionPedagogica:3,puntajeTotal:0,duracionMinutos:45});
+ const application=blocks.find(block=>block.title==='Datos de aplicación');
+ assert.match(application.text,/5 puntos · Exigencia 70 %/);
+ assert.match(application.text,/Duración: 45 minutos/);
+ assert.doesNotMatch(application.text,/Puntaje total: 0/);
+ assert.ok(!blocks.some(block=>block.title==='Puntaje y exigencia'));
+});

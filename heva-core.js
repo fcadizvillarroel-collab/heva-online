@@ -71,7 +71,11 @@ function blocks(m,teacher=false){
  const assessment=node?require('./heva-assessment.js'):globalThis.HEVAAssessment;
  const pedagogy=node?require('./heva-pedagogy.js'):globalThis.HEVAPedagogy;
  const [summary,...teacherBlocks]=assessment?.gradingBlocks(m,teacher,pedagogy?.readTaskTraces(m))||[];
- if(summary)out.splice(2,0,summary);
+ if(summary){
+  const application=out.find(block=>block.title==='Datos de aplicación');
+  if(application)application.text=summary.text+'\n'+application.text;
+  else out.splice(2,0,summary);
+ }
  out.push(...teacherBlocks);
  return out;
 }
