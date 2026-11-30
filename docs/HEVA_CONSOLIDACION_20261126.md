@@ -56,3 +56,18 @@ La vista previa de la PR #104 del commit de código `d9a4d69` quedó READY. El c
 ### Seguimiento del 27 de noviembre
 
 La misma ruta verificada admite en Preview una configuración de solo lectura con `HEVA_PREVIEW_SUPABASE_URL` y `HEVA_PREVIEW_SUPABASE_PUBLISHABLE_KEY` para la rama. La clave publicable permite consultar el catálogo vigente bajo RLS. La ruta limita las columnas y conserva un acceso independiente para administración. El cotejo contra Supabase real devolvió HTTP 200 y 407 claves únicas. El filtro de Estudios Sociales de III Nivel Básico devolvió 11 OA con la clave de etapa acentuada. La revisión automática detuvo la escritura de las variables en Vercel, por lo que queda pendiente verificar el catálogo desde la vista previa alojada.
+
+## Agentes educativos del taller
+
+Base de integración: `a814a1d` (PR #118). En un material abierto, entra a **Editar, adaptar y mejorar el material → Agentes educativos**.
+
+| Agente | Flujo que reutiliza | Resultado |
+| --- | --- | --- |
+| Revisor de evaluaciones | Auditoría local, revisión independiente y editor de ítems | Clasifica hallazgos y muestra evidencia disponible y corrección sugerida. Accede a la comparación A/B de evaluaciones compatibles. |
+| Verificador de fuentes | `api/review.js`, registro documental y pestaña Revisión y fuentes | Distingue documentos recuperados, citas localizadas y referencias no verificables. El respaldo de una afirmación requiere confirmar la interpretación. Una solicitud de revisión abastece ambos agentes. |
+| Diseñador de recuperación | Adaptación de Studio e historial | Solicita una actividad autosuficiente en papel, con un ejemplo resuelto y un criterio de autoevaluación. Presenta el borrador y comprueba el OA antes de permitir guardarlo por separado. |
+| Asistente editorial | Auditoría de Office, vista previa de PowerPoint y descarga existente | Revisa por formato y señala lecturas extensas, continuación excesiva o recursos que requieren comprobación. La inspección de legibilidad y pertinencia del archivo final sigue disponible en los exportadores. |
+
+Los controles locales pueden ejecutarse sobre un material abierto sin solicitar IA. La revisión independiente y la generación del borrador requieren conexión, cuota y un proveedor disponible. No se agregan integraciones externas ni se cambia el catálogo EPJA.
+
+Verificación local: `npm test` (1.218 aprobadas) y `qa/ui-check.cjs` en Chromium (sin errores de página). La prueba usa respuestas simuladas para comprobar una única solicitud de revisión, navegación a la evidencia, hallazgo por ítem, conservación del OA y guardado separado. Utiliza los exportadores reales para los archivos DOCX y PPTX de la evaluación de prueba.

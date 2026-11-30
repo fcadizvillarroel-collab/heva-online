@@ -536,8 +536,8 @@ function auditExport(m,teacher=false,format){
  }
  const text=blocks.map(b=>String(b.text||'')).join('\n');
  const isPresentation=String(material.tipoMaterial||'').toUpperCase()==='PRESENTACION';
- const slides=isPresentation?presentationPages(material,teacher).length+1:0;
- if(isPresentation&&slides>35)issues.push({level:'warning',code:'PPT_EXTENSO',detail:'La conversión podría producir '+slides+' diapositivas. Revise la necesidad de cada sección; no se recorta contenido.'});
+ const slides=(isPresentation&&format!=='Word')||format==='PowerPoint'?presentationPages(material,teacher).length+1:0;
+ if(slides>35)issues.push({level:'warning',code:'PPT_EXTENSO',detail:'La conversión podría producir '+slides+' diapositivas. Revise la necesidad de cada sección; no se recorta contenido.'});
  if(/(?:Paso\s*\d+\s*:\s*Paso\s*\d+)/i.test(text))issues.push({level:'warning',code:'PASO_REPETIDO',detail:'Se detectó una etiqueta de paso duplicada en el contenido original.'});
  if(/(?:imagin(?:e|ar)|visualic(?:e|ar))\s+(?:una\s+)?balanza/i.test(text))issues.push({level:'info',code:'BALANZA_VISUAL',detail:'Conviene acompañar la metáfora de la balanza con un diagrama.'});
  if(/evaluaci[oó]n|prueba/i.test(material.tipoMaterial||'')&&!/puntaje|puntos/i.test(text))issues.push({level:'warning',code:'SIN_PUNTAJE',detail:'No se identificó un puntaje explícito en la evaluación.'});
@@ -548,6 +548,16 @@ function auditExport(m,teacher=false,format){
  let renderedVisuals=[];
  try{renderedVisuals=preview(material,teacher).pages.slice(1).map(page=>({image:page.elements.some(e=>e.kind==='image'),chart:page.elements.some(e=>e.kind==='chart'),diagram:page.visualKind==='diagram'||page.visualKind==='dialogue',visualKind:page.visualKind||null}));}
  catch{renderedVisuals=plannedPages.map(p=>({image:!!p.image,chart:!!p.chart,diagram:!!p.diagram}));}
+ if(format!=='Word'){
+  const continued=plannedPages.filter(page=>/ · continuación/.test(page.title));
+  if(continued.length>=3)issues.push({level:'warning',code:'PPT_CONTINUACIONES',
+   detail:continued.length+' diapositivas de continuación. Revisa si puedes repartir el contenido en ideas con títulos distintos o trasladar detalles a las notas docentes.'});
+ }
+ if(format!=='PowerPoint'){
+  const longReading=blocks.find(block=>/lectura|texto o fuente para analizar/i.test(block.title)&&String(block.text).trim().split(/\s+/).length>=450);
+  if(longReading)issues.push({level:'info',code:'WORD_LECTURA_EXTENSA',
+   detail:'Revisa «'+longReading.title+'» en Word: usa subtítulos y párrafos breves, y conserva el texto completo cuando sea un estímulo de evaluación.'});
+ }
  const withVisuals=renderedVisuals.filter(p=>p.image||p.chart||p.diagram).length;
  const requested=root.HEVASlideDesign?.options(material)||{};
  if(['PRESENTACION','GUIA','TALLER','ACCESIBLE'].includes(material.tipoMaterial)&&['imagenes','diagramas','graficos'].some(k=>requested[k]!==false)&&plannedPages.length>=10&&withVisuals/Math.max(1,plannedPages.length)<.15)issues.push({level:'warning',code:'COBERTURA_VISUAL_BAJA',detail:'Solo '+withVisuals+' de '+plannedPages.length+' páginas tienen recursos visuales planificados. Revise su pertinencia y distribución; una portada decorativa no basta.'});

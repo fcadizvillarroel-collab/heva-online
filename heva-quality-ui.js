@@ -37,6 +37,17 @@ async function qualityRequest(action){
  else{guardarEnHistorial(false);materialActual=globalThis.HEVASlideDesign?.restoreImages(original,data.material)||data.material;renderizarDocumentoEnPantalla();}
  guardarEnHistorial(false);renderizarDocumentoEnPantalla();return data;
 }
+async function reviewOnlyHEVA(){
+ if(qualityBusy||!materialActual)return;
+ qualityBusy=true;
+ try{
+  await qualityRequest('revisar');
+  qualityMessage='Revisión independiente guardada. Consulta los hallazgos y la evidencia documental.';
+ }catch(error){
+  qualityMessage=error.message||'Revisión pendiente.';
+  throw error;
+ }finally{qualityBusy=false;showQuality();}
+}
 async function runVerifiedCorrection(){
  if(qualityBusy||!materialActual)return;qualityBusy=true;
  try{qualityMessage='Aplicando correcciones comprobadas; se conserva una versión del original…';showQuality();await qualityRequest('corregir');qualityMessage='Material corregido. Otro proveedor está comprobando la nueva versión…';showQuality();await qualityRequest('revisar');qualityMessage=materialActual.revisionIA.integridadInforme==='parcial'?'Corrección guardada; la revisión posterior es parcial. Consulta sus límites y valida como docente.':'Corrección guardada y revisada. Consulta las sugerencias y aspectos no verificables.';}
