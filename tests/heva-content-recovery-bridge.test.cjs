@@ -42,10 +42,10 @@ test('Los recursos didácticos no son solo decoración, se validan y solicitan c
  assert.match(Resources.prompt({...plan,recursosDidacticosHEVA:['mapa']}),/no inventes|nunca simules/i);
  assert.equal(Resources.prompt({...plan,tipoMaterial:'PLANIFICACION',recursosDidacticosHEVA:['tabla']}),'');
 });
-test('México y Argentina inspiran metodología solo para registro de habla y no reemplazan OA EPJA',()=>{
+test('México y Argentina aportan referencias temáticas para registro de habla y no reemplazan OA EPJA',()=>{
  assert.equal(International.publicSources.length,3);
  assert.equal(International.references(plan).length,3);
- assert.equal(International.references({...plan,asignatura:'Matemática',temaEspecifico:'Ecuaciones'}).length,0);
+ assert.ok(International.references({...plan,asignatura:'Matemática',temaEspecifico:'Ecuaciones'}).every(r=>r.alcance==='metodologico'));
  const text=International.prompt(plan);
  assert.match(text,/SEP|México/);
  assert.match(text,/Argentina|Educ\.ar/);

@@ -171,7 +171,7 @@ function complementaryReferences(m){
  const complementarias=array(m.referenciasDidacticasComplementarias).filter(r=>typeof r?.titulo==='string'&&r.titulo.trim()&&typeof r.url==='string'&&/^https:\/\//.test(r.url));
  return [...new Map(complementarias.map(r=>[r.url,r])).values()].map(r=>{
  const origen=[r.pais,r.organismo,r.titulo].filter(x=>typeof x==='string'&&x.trim()).join(' · ');
- return {title:'Referencia didáctica complementaria',kind:'sources',text:[origen,r.aporte,r.url].filter(x=>typeof x==='string'&&x.trim()).join('\n')};
+ return {title:r.alcance==='metodologico'?'Referencia metodológica de apoyo':'Referencia didáctica complementaria',kind:'sources',text:[origen,r.aporte,r.url].filter(x=>typeof x==='string'&&x.trim()).join('\n')};
  });
 
 }

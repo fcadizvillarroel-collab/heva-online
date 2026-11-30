@@ -29,3 +29,34 @@ test('the Greece and Rome comparison selects the topical sources from Mexico and
  assert.ok(blocks.some(b=>b.text.includes('Herencias de Grecia y Roma')));
  assert.ok(blocks.some(b=>b.text.includes('Los sistemas políticos en Grecia y Roma')));
 });
+
+test('each HEVA format applies appropriate methodological references when no thematic match exists',()=>{
+ const formats={GUIA:/comprobación breve/,ACCESIBLE:/vía oral o escrita/,EVALUACION:/pauta docente/,TALLER:/producto del taller/,PLANIFICACION:/ajuste docente/,PRESENTACION:/datos, la consigna y el producto/};
+ const countries=new Set();
+ for(const [tipoMaterial,expected] of Object.entries(formats)){
+  const plan={tipoMaterial,asignatura:'Matemática',temaEspecifico:'Ecuaciones',objetivoAprendizaje:'Resolver ecuaciones sencillas.'};
+  const references=I.references(plan);
+  assert.equal(references.length,2);
+  for(const r of references){assert.equal(r.alcance,'metodologico');countries.add(r.pais);}
+  assert.match(I.prompt(plan),expected);
+  assert.match(I.compactPrompt(plan),expected);
+  const blocks=P.blocks({...plan,referenciasDidacticasComplementarias:references});
+  assert.equal(blocks.filter(b=>b.title==='Referencia metodológica de apoyo').length,2);
+  assert.ok(!blocks.some(b=>b.title==='Fuentes consultadas'));
+ }
+ assert.deepEqual([...countries].sort(),['Argentina','España','México']);
+});
+
+test('verified thematic records change the suggested activity in Math, Science and English',()=>{
+ const cases=[
+  ['Educación Matemática','Calcular porcentajes','SEP_MX_PORCENTAJES','precio final'],
+  ['Ciencias Naturales','Describir ecosistemas','EDUCAR_AR_ECOSISTEMAS','factores bióticos y abióticos'],
+  ['Idioma Extranjero Inglés','Pedir comida en un restaurante','INTEF_ES_INGLES_MENU','would like']
+ ];
+ for(const [asignatura,temaEspecifico,id,activity] of cases){
+  const plan={asignatura,temaEspecifico,tipoMaterial:'GUIA'};
+  assert.ok(I.references(plan).some(r=>r.id===id&&r.alcance==='tematico'));
+  assert.ok(I.prompt(plan).includes(activity));
+  assert.ok(!I.references({...plan,asignatura:'Estudios Sociales'}).some(r=>r.id===id));
+ }
+});
