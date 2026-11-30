@@ -22,6 +22,10 @@ if(require.main===module)(async()=>{
  const guide=fixture();
  const refs=require('../lib/international-didactic-bridge.cjs');
  guide.referenciasDidacticasComplementarias=refs.references({asignatura:'Estudios Sociales',temaEspecifico:'Revolución Industrial'});
+ const transversal=fixture('PRESENTACION');
+ transversal.referenciasDidacticasComplementarias=refs.references({tipoMaterial:'PRESENTACION',asignatura:'Matemática',temaEspecifico:'Ecuaciones'});
+ const transversalSlides=await page.evaluate(m=>HEVAOffice.preview(m).pages.flatMap(x=>x.elements.map(e=>e.text||'')),transversal);
+ assert.ok(transversalSlides.some(text=>text.includes('Referencia metodológica de apoyo')));
  const slides=fixture('PRESENTACION');
  slides.referenciasDidacticasComplementarias=guide.referenciasDidacticasComplementarias;
  const refSlides=await page.evaluate(m=>HEVAOffice.preview(m).pages.flatMap(x=>x.elements.map(e=>e.text||'')),slides);

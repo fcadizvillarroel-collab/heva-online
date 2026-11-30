@@ -14,8 +14,8 @@ test('No se crea otro currículo: EPJA Chile prevalece sobre los recursos de Mé
  assert.match(I.prompt(plan),/México|SEP|mexican/i);
  assert.match(I.prompt(plan),/Argentina|Educ.ar/);
  assert.match(I.prompt(plan),/sin grabación/);
- assert.equal(I.references({...plan,asignatura:'Matemática'}).length,0);
- assert.equal(I.prompt({...plan,temaEspecifico:'Fracciones',objetivoAprendizaje:'Calcular porcentajes'}),'');
+ assert.ok(I.references({...plan,asignatura:'Matemática'}).every(r=>r.alcance==='metodologico'));
+ assert.doesNotMatch(I.prompt({...plan,temaEspecifico:'Fracciones',objetivoAprendizaje:'Calcular porcentajes'}),/registro formal e informal/i);
 });
 test('Los recursos didácticos deben ser explícitos, sin inventar fotos o mapas',()=>{
  assert.deepEqual(D.validate(['texto','comparacion','tabla']),[]);
