@@ -15,7 +15,57 @@ function validate(m,p){const errors=[],c=config(p);for(const [k,field]of [['vof'
  for(const [field,max]of [['ejerciciosEvaluacion',3],['identificacion',2],['lectura',3]])for(const [i,q]of (field==='lectura'?list(m.comprensionLectora?.preguntas):list(m[field])).entries()){if(!q||!text(field==='lectura'?q.enunciado:q.consigna)||(field!=='lectura'&&!text(q.estimulo))||!text(q.respuestaEsperada)||!text(q.criterioEvaluacion)||!Array.from({length:max+1},(_,n)=>n).every(n=>list(q.rubrica).some(r=>r?.puntaje===n&&text(r.descripcion))))errors.push(field+' '+(i+1)+' sin estímulo, consigna, solución o rúbrica completa.');}return errors;}
 // Teacher weights are separate from the canonical rubric levels.
 function points(q,base){return [1,2,3].includes(q?.puntajeDocente)?q.puntajeDocente:base}
-function items(m){const out=[];for(const [field,label,base]of [['preguntasAlternativas','Alternativa',1],['preguntasDesarrollo','Desarrollo',3],['casosEstudio','Caso',2],['verdaderoFalso','Verdadero o falso',2],['ejerciciosEvaluacion','Ejercicio',3],['identificacion','Identificación',2]])list(m[field]).forEach((q,i)=>out.push({q,label:label+' '+(i+1),base,points:points(q,base)}));list(m.comprensionLectora?.preguntas).forEach((q,i)=>out.push({q,label:'Lectura '+(i+1),base:3,points:points(q,3)}));list(m.terminosPareados?.terminos).forEach((q,i)=>out.push({q,label:'Relación '+(i+1),base:1,points:points(q,1)}));return out}
+function items(m){
+ const groups=[
+  ['preguntasAlternativas','ALT','Alternativa',1],['preguntasDesarrollo','DES','Desarrollo',3],
+  ['casosEstudio','CASO','Caso',2],['verdaderoFalso','VF','Verdadero o falso',2],
+  ['ejerciciosEvaluacion','EJE','Ejercicio',3],['identificacion','IDEN','Identificación',2],
+  ['comprensionLectora.preguntas','LECT','Lectura',3],['terminosPareados.terminos','PAR','Relación',1]
+ ];
+ return groups.flatMap(([field,prefix,label,base])=>{
+  const entries=field.split('.').reduce((source,key)=>source?.[key],m);
+  return list(entries).map((q,i)=>({q,ref:prefix+'-'+(i+1),path:field+'.'+i,label:label+' '+(i+1),base,points:points(q,base)}));
+ });
+}
+function scale(m){
+ const saved=m.escalaNotasHEVA||{},total=totalScore(m);
+ const valid=(value,min,max)=>typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max;
+ const exigencia=valid(saved.exigencia,1,99)&&Number.isInteger(saved.exigencia)?saved.exigencia:60;
+ const minima=valid(saved.minima,1,3.9)?Math.round(saved.minima*10)/10:1;
+ const cut=total*exigencia/100;
+ const grade=score=>{
+  if(!total||!valid(score,0,total))return null;
+  const value=score<cut?minima+(4-minima)*score/cut:4+3*(score-cut)/(total-cut);
+  const rounded=Math.round(value*10)/10;
+  return score<cut?Math.min(3.9,rounded):rounded;
+ };
+ return {total,exigencia,minima,cut,grade};
+}
+const decimal=(value,digits=1)=>new Intl.NumberFormat('es-CL',{minimumFractionDigits:digits,maximumFractionDigits:digits}).format(value);
+function specifications(m,traces=[]){
+ const entries=items(m),total=entries.reduce((sum,item)=>sum+item.points,0);
+ const traceByRef=new Map(traces.map(trace=>[trace.referencia,trace]));
+ return entries.map(item=>{
+  const q=item.q||{},trace=traceByRef.get(item.ref);
+  return {...item,skill:q.habilidad||trace?.habilidad||'Por definir',
+   criterion:q.criterioEvaluacion||trace?.criterio||q.justificacion||'Por definir',
+   weight:decimal(100*item.points/total)+' %'};
+ });
+}
+function gradingBlocks(m,teacher,traces){
+ if(m.tipoMaterial!=='EVALUACION')return [];
+ const s=scale(m);
+ if(!s.total)return [];
+ const summary={title:'Puntaje y exigencia',text:s.total+(s.total===1?' punto':' puntos')+' · Exigencia '+s.exigencia+' % · Aprobación desde '+decimal(s.cut,2)+' puntos (nota 4,0) · Escala '+decimal(s.minima)+' a 7,0'};
+ if(!teacher)return [summary];
+ const headers=['Ítem','Habilidad','Criterio de evaluación','Puntos','Peso'];
+ const rows=specifications(m,traces).map(x=>[x.ref+' · '+x.label,x.skill,x.criterion,String(x.points),x.weight]);
+ const referenceScores=[0,s.cut/2,s.cut,(s.cut+s.total)/2,s.total];
+ const conversion={title:'Conversión de puntaje a nota · uso docente',
+  text:referenceScores.map(score=>decimal(score,3)+' puntos → '+decimal(s.grade(score))).join(' · ')+'\nLa nota se interpola linealmente entre el mínimo, la aprobación y el máximo. El resultado se redondea a un decimal; bajo el corte, la nota máxima es 3,9.'};
+ return [summary,{title:'Tabla de especificaciones · uso docente',kind:'assessment-specifications',
+  headers,rows,text:rows.map(([item,skill,criterion,points,weight])=>item+' · '+points+' pt · '+weight+'\nHabilidad: '+skill+'\nCriterio: '+criterion).join('\n\n')},conversion];
+}
 function totalScore(m){return items(m).reduce((n,x)=>n+x.points,0)}
 function rubricText(q,base){const weight=points(q,base);return list(q.rubrica).map(r=>(weight===base?r.puntaje+' puntos':'Nivel '+r.puntaje+'/'+base+' · '+(r.puntaje*weight)+'/'+base+' puntos')+': '+r.descripcion).join('\n')}
 function score(m){return items(m).filter(x=>!/^Alternativa |^Desarrollo |^Caso /.test(x.label)).reduce((n,x)=>n+x.points,0)}
@@ -75,5 +125,5 @@ function pairForms(a,b){
  };
  return {a:label(a,'A'),b:label(b,'B'),changed:items(b).length,retained:0};
 }
-return {types,config,count,validatePlan,schema,prompt,refs,validate,score,points,items,totalScore,rubricText,blocks,shuffleMatching,forms,compatibleForms,pairForms};
+return {types,config,count,validatePlan,schema,prompt,refs,validate,score,points,items,totalScore,scale,decimal,specifications,gradingBlocks,rubricText,blocks,shuffleMatching,forms,compatibleForms,pairForms};
 });

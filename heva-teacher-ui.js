@@ -7,7 +7,7 @@ function element(tag,text,attrs={}){const x=document.createElement(tag);if(text!
 function button(text,action){const b=element('button',text,{type:'button'});b.onclick=()=>{try{Promise.resolve(action()).catch(e=>alert(e.message))}catch(e){alert(e.message)}};return b;}
 function dialog(title){const d=element('dialog',null,{class:'heva-teacher-dialog','aria-label':title});const close=button('Cerrar',()=>d.close());d.append(element('h2',title),close);d.addEventListener('close',()=>d.remove());document.body.append(d);return d;}
 function current(){syncEdits();if(!materialActual)throw Error('Primero crea o abre un material.');return materialActual;}
-function setMaterial(next){materialActual=next;if(next.revisionIA)next.revisionIA.estado='desactualizada_por_edicion';renderizarDocumentoEnPantalla();guardarEnHistorial(false);}
+function setMaterial(next){materialActual=next;if(next.revisionIA)next.revisionIA.estado='desactualizada_por_edicion';renderizarDocumentoEnPantalla();const version=materialActual.version;guardarEnHistorial(false);if(materialActual.version!==version)renderizarDocumentoEnPantalla();}
 function checkpoint(){const m=current();guardarEnHistorial(false);undo.push(structuredClone(m));if(undo.length>20)undo.shift();}
 const visualLabels={imagenes:'Imágenes de apoyo (portada e interiores)',diagramas:'Diagramas y líneas de tiempo',graficos:'Gráficos de datos',recuadros:'Recuadros y resaltados'};
 function visualFields(initial,prefix,changed=()=>{}){const box=element('div'),inputs={};box.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0';const selected=HEVASlideDesign.options({recursosVisualesHEVA:initial});for(const [key,label]of Object.entries(visualLabels)){const row=element('label'),input=element('input',null,{type:'checkbox',id:prefix+'-'+key,'aria-label':label});input.checked=selected[key];row.append(input,document.createTextNode(' '+label));box.append(row);inputs[key]=input;}const read=()=>Object.fromEntries(Object.entries(inputs).map(([k,x])=>[k,x.checked]));const set=value=>{Object.values(inputs).forEach(x=>x.checked=value);changed(read());};Object.values(inputs).forEach(x=>x.onchange=()=>changed(read()));return{box,read,set};}
@@ -389,7 +389,136 @@ function showTextbookCandidates(bar){
  refs.append(element('p','Control de calidad: los capítulos, la pertinencia curricular y la validez pedagógica requieren revisión docente. Una coincidencia de palabras no acredita que el texto enseñe el objetivo EPJA.'));
 }
 
-function mount(){let bar=byId('heva-teacher-tools');if(!bar){bar=element('section',null,{id:'heva-teacher-tools',class:'no-print'});bar.append(element('h3','Revisar y adaptar el material'),button('Vista previa PPT',preview),button('Recursos visuales · con o sin',visualOptionsDialog),button('Asignar puntajes · 1, 2 o 3',scoring),button('Equilibrar claves A–D',balanceAnswerKeys),button('Editar y ordenar bloques',edit),guideImageButton(),button('Comparar versiones',compare),button('Deshacer último cambio',()=>{if(!undo.length)return;const previous=undo.at(-1),m=current();if(previous.materialId!==m.materialId)throw Error('El último cambio corresponde a otro material. Abre su historial para recuperarlo.');undo.pop();guardarEnHistorial(false);setMaterial(previous)}),button('Accesibilidad',accessibility),button('Escuchar',speak));byId('hoja-material').before(bar);}bar.hidden=!materialActual;showTextbookCandidates(bar);showMetalSources(bar);showTPDocumentEvidence(bar);showDepthAdvisories(bar);renderGuideResources();const guideAction=byId('heva-guide-image-action');if(guideAction)guideAction.hidden=!HEVAGuideVisuals.enabled(materialActual||{});const buttons=[...bar.querySelectorAll('button')];const scoreButton=buttons.find(b=>b.textContent.includes('Asignar puntajes'));if(scoreButton)scoreButton.hidden=materialActual?.tipoMaterial!=='EVALUACION';const balanceButton=buttons.find(b=>b.textContent.includes('Equilibrar claves'));if(balanceButton)balanceButton.hidden=!['GUIA','EVALUACION','ACCESIBLE'].includes(materialActual?.tipoMaterial)||!(materialActual?.preguntasAlternativas?.length>=4);const previewButton=buttons.find(b=>b.textContent.includes('Vista previa PPT'));if(previewButton)previewButton.hidden=materialActual?.tipoMaterial!=='PRESENTACION';applyAccess();
+function editAssessmentItem(item){
+ const m=current(),target=item.path.split('.').reduce((value,key)=>value?.[key],m);
+ if(!target||typeof target!=='object')return;
+ const d=dialog('Editar '+item.label),fields=[];
+ const field=(label,initial,write)=>{
+  const row=element('label',label),input=element('textarea');
+  input.value=initial??'';row.append(input);d.append(row);
+  fields.push(()=>write(input.value.trim()));
+ };
+ const keys={enunciado:'Enunciado',consigna:'Consigna',texto:'Texto',titulo:'Título',contextoReal:'Contexto',
+  preguntaReflexion:'Pregunta de reflexión',habilidad:'Habilidad',criterioEvaluacion:'Criterio',
+  justificacion:'Justificación',respuestaEsperada:'Respuesta esperada',solucion:'Solución',procedimiento:'Procedimiento'};
+ const required=item.ref.startsWith('CASO-')?['contextoReal','preguntaReflexion','criterioEvaluacion']:
+  item.ref.startsWith('ALT-')?['enunciado','justificacion']:item.ref.startsWith('DES-')?['enunciado','criterioEvaluacion']:[];
+ for(const [key,label] of Object.entries(keys)){
+  if(typeof target[key]==='string'||required.includes(key))field(label,target[key],value=>target[key]=value);
+ }
+ let options,keySelect;
+ if(item.ref.startsWith('ALT-')){
+  options='ABCD'.split('').map(letra=>({letra,texto:target.alternativas?.find(x=>x?.letra===letra)?.texto||''}));
+  for(const option of options)field('Alternativa '+option.letra,option.texto,value=>option.texto=value);
+  const row=element('label','Clave correcta');keySelect=element('select');
+  for(const letter of ['','A','B','C','D'])keySelect.append(new Option(letter||'Seleccionar',letter));
+  keySelect.value=target.claveCorrecta||'';row.append(keySelect);d.append(row);
+ }
+ for(const level of Array.isArray(target.rubrica)?target.rubrica:[]){
+  if(!level||typeof level!=='object')continue;
+  field('Rúbrica · '+level.puntaje+' puntos',level.descripcion,value=>level.descripcion=value);
+ }
+ d.append(button('Guardar este ítem',()=>{
+  if(materialActual!==m)throw Error('El material cambió. Vuelve a abrir el ítem.');
+  checkpoint();fields.forEach(write=>write());
+  if(options){target.alternativas=options;target.claveCorrecta=keySelect.value;}
+  setMaterial(m);d.close();byId('heva-refresh-item-review')?.focus();
+ }));
+ d.showModal();
+}
+function assessmentPreview(m){
+ const article=byId('hoja-material');
+ article.querySelector('#heva-assessment-specifications')?.remove();
+ let toggle=byId('heva-assessment-view');
+ if(!toggle){
+  toggle=element('select',null,{id:'heva-assessment-view'});
+  toggle.append(new Option('Estudiante','student'),new Option('Docente','teacher'));
+  const label=element('label','Vista de la evaluación ',{id:'heva-assessment-view-control',class:'no-print block mb-3 font-semibold'});
+  toggle.className='border rounded p-1';label.append(toggle);article.before(label);
+ }
+ const enabled=m?.tipoMaterial==='EVALUACION';
+ byId('heva-assessment-view-control').hidden=!enabled;
+ if(!enabled){toggle.value='student';toggle.materialKey=null;return;}
+ const key=m.materialId||m.titulo;
+ if(toggle.materialKey!==key){toggle.value='student';toggle.materialKey=key;}
+ const A=HEVAAssessment,scale=A.scale(m);
+ const original=article.querySelector('details:last-child, .pauta-print');
+ const panel=element('section',null,{class:'pauta-print border-t pt-4 my-4 space-y-3',id:'heva-assessment-specifications'});
+ const applyView=()=>{
+  const hidden=toggle.value!=='teacher';
+  if(original)original.hidden=hidden;
+  panel.hidden=hidden;
+ };
+ toggle.onchange=applyView;
+ if(original?.tagName==='DETAILS'){original.open=true;original.classList.remove('no-print');original.classList.add('pauta-print');}
+ if(!scale.total){applyView();return;}
+ const items=A.items(m);
+ const [summaryBlock,specificationBlock]=A.gradingBlocks(m,true,HEVAPedagogy.readTaskTraces(m));
+ const summary=summaryBlock.text;
+ if(byId('doc-puntaje')){
+  byId('doc-puntaje').textContent=summary;
+  byId('doc-exigencia').hidden=true;
+  byId('tabla-escala-notas').parentElement.hidden=true;
+ }
+ const heading=element('h4','Tabla de especificaciones · uso docente');
+ heading.id='heva-assessment-table-title';
+ const table=element('table',null,{'aria-labelledby':heading.id,class:'w-full text-left border-collapse text-sm'});
+ const header=table.createTHead().insertRow();
+ for(const title of specificationBlock.headers){
+  header.append(element('th',title,{scope:'col',class:'border p-2'}));
+ }
+ const body=table.createTBody();
+ for(const [label,...values] of specificationBlock.rows){
+  const row=body.insertRow();
+  row.append(element('th',label,{scope:'row',class:'border p-2'}));
+  for(const value of values)row.append(element('td',value,{class:'border p-2'}));
+ }
+ const wrapper=element('div',null,{class:'overflow-x-auto'});wrapper.append(table);
+ const config=element('div',null,{class:'no-print flex flex-wrap gap-3 items-center'}),calc=element('div',null,{class:'no-print flex flex-wrap gap-3 items-center'});
+ const number=(parent,label,value,min,max,step)=>{
+  const row=element('label',label+' '),input=element('input',null,{type:'number',min,max,step,required:'',class:'border rounded p-1 w-24'});
+  input.value=value;row.append(input);parent.append(row);return input;
+ };
+ const exigencia=number(config,'Exigencia (%)',scale.exigencia,1,99,1);
+ const minima=number(config,'Nota mínima',scale.minima,1,3.9,.1);
+ config.append(button('Guardar escala',()=>{
+  if(!exigencia.reportValidity()||!minima.reportValidity())return;
+  checkpoint();m.escalaNotasHEVA={exigencia:exigencia.valueAsNumber,minima:minima.valueAsNumber};
+  setMaterial(m);byId('heva-grade-points')?.focus();
+ }));
+ const points=number(calc,'Puntaje obtenido','',0,scale.total,'any');points.id='heva-grade-points';
+ const result=element('p','',{role:'status'});
+ points.oninput=()=>{
+  const grade=scale.grade(points.valueAsNumber);
+  result.textContent=points.value===''?'':grade===null?'Ingresa entre 0 y '+scale.total+' puntos.':'Nota: '+A.decimal(grade);
+ };
+ calc.append(result);
+ const review=element('div',null,{class:'no-print'}),findings=element('ul');
+ const refresh=()=>{
+  const active=current();
+  const latest=HEVAAudit.inspect(active).issues;
+  const ai=active.revisionIA?.estado==='desactualizada_por_edicion'?[]:active.revisionIA?.hallazgos||[];
+  const byRef=new Map(items.flatMap(item=>[[item.ref,item],[item.path.toUpperCase(),item]]));
+  findings.replaceChildren();
+  for(const issue of [...latest,...ai]){
+   const item=byRef.get(String(issue.ubicacion||'').trim().toUpperCase());
+   if(!item)continue;
+   const row=element('li',item.ref+' · '+issue.problema+(issue.correccion?' '+issue.correccion:''));
+   row.append(document.createTextNode(' '),button('Editar '+item.label,()=>editAssessmentItem(item)));
+   findings.append(row);
+  }
+  if(!findings.childElementCount)findings.append(element('li','Sin hallazgos asociados a ítems en la revisión disponible.'));
+ };
+ const refreshButton=button('Actualizar revisión por ítem',refresh);refreshButton.id='heva-refresh-item-review';
+ review.append(refreshButton,findings);
+ panel.append(heading,wrapper,element('h4','Escala de notas'),element('p',summary),config,calc,element('h4','Hallazgos por ítem'),review);
+ article.append(panel);applyView();
+ // El visor puede aún contener ediciones sin guardar. El refresco consulta el material vigente.
+ if(toggle.value==='teacher')refresh();
+ const changeView=toggle.onchange;
+ toggle.onchange=()=>{changeView();if(toggle.value==='teacher')refresh();};
+}
+function mount(){let bar=byId('heva-teacher-tools');if(!bar){bar=element('section',null,{id:'heva-teacher-tools',class:'no-print'});bar.append(element('h3','Revisar y adaptar el material'),button('Vista previa PPT',preview),button('Recursos visuales · con o sin',visualOptionsDialog),button('Asignar puntajes · 1, 2 o 3',scoring),button('Equilibrar claves A–D',balanceAnswerKeys),button('Editar y ordenar bloques',edit),guideImageButton(),button('Comparar versiones',compare),button('Deshacer último cambio',()=>{if(!undo.length)return;const previous=undo.at(-1),m=current();if(previous.materialId!==m.materialId)throw Error('El último cambio corresponde a otro material. Abre su historial para recuperarlo.');undo.pop();guardarEnHistorial(false);setMaterial(previous)}),button('Accesibilidad',accessibility),button('Escuchar',speak));byId('hoja-material').before(bar);}bar.hidden=!materialActual;showTextbookCandidates(bar);showMetalSources(bar);showTPDocumentEvidence(bar);showDepthAdvisories(bar);renderGuideResources();const guideAction=byId('heva-guide-image-action');if(guideAction)guideAction.hidden=!HEVAGuideVisuals.enabled(materialActual||{});const buttons=[...bar.querySelectorAll('button')];const scoreButton=buttons.find(b=>b.textContent.includes('Asignar puntajes'));if(scoreButton)scoreButton.hidden=materialActual?.tipoMaterial!=='EVALUACION';const balanceButton=buttons.find(b=>b.textContent.includes('Equilibrar claves'));if(balanceButton)balanceButton.hidden=!['GUIA','EVALUACION','ACCESIBLE'].includes(materialActual?.tipoMaterial)||!(materialActual?.preguntasAlternativas?.length>=4);const previewButton=buttons.find(b=>b.textContent.includes('Vista previa PPT'));if(previewButton)previewButton.hidden=materialActual?.tipoMaterial!=='PRESENTACION';applyAccess();assessmentPreview(materialActual);
  if(materialActual){const report=T.inspect(materialActual);let summary=byId('heva-teaching-report');if(!summary){summary=element('details',null,{id:'heva-teaching-report'});bar.append(summary);}summary.replaceChildren(element('summary','Desempeño del OA y actividades · orientación docente'),element('p',report.alcance));for(const x of report.actividades)summary.append(element('p',x.ref+' · '+(x.cognicion?.nivel||'Nivel no inferido: revisar desempeño')));for(const issue of report.issues)summary.append(element('p',issue.detail));}}
 const oldRender=renderizarDocumentoEnPantalla;renderizarDocumentoEnPantalla=function(){oldRender();mount()};
 const oldGenerate=generarMaterialReal;generarMaterialReal=async function(...args){

@@ -36,11 +36,14 @@ async function word(m,teacher=false){
  const main=visual.theme.main,ink=visual.theme.ink,font=material.accesibilidadVisual?.fuente||'Arial',children=[];
  const decorativeBoxes=root.HEVASlideDesign?.options(material)?.recuadros!==false;
  const line=(value,opts={})=>new Paragraph({children:[new TextRun({text:String(value),size:opts.size||visual.wordSize,font,characterSpacing:Math.round((material.accesibilidadVisual?.espaciado||0)*(opts.size||visual.wordSize)*10),bold:!!opts.bold,color:opts.color||ink})],spacing:{before:opts.before||0,after:opts.after??110},...(opts.box?{shading:{type:'clear',fill:opts.fill||visual.theme.background},border:{left:{color:opts.rule||main,size:16,space:8,style:'single'}},indent:{left:160,right:100}}:{}),keepNext:!!opts.keepNext,keepLines:!!opts.keepLines});
- const writeTable=headings=>new Table({
+ const writeTable=(headings,body=Array.from({length:3},()=>headings.map(()=>' ')),widths=null)=>new Table({
   width:{size:100,type:WidthType.PERCENTAGE},
-  rows:[headings,...Array.from({length:3},()=>headings.map(()=> ' '))].map((row,index)=>new TableRow({
+  rows:[headings,...body].map((row,index)=>new TableRow({
    cantSplit:true,tableHeader:index===0,
-   children:row.map(text=>new TableCell({children:[line(text,{bold:index===0,after:170})]}))
+   children:row.map((text,column)=>new TableCell({
+    ...(widths?{width:{size:widths[column],type:WidthType.PERCENTAGE}}:{}),
+    children:[line(text,{bold:index===0,after:170})]
+   }))
   }))
  });
  const responseRule={color:'8A8A8A',size:4,style:'single'};
@@ -60,6 +63,10 @@ async function word(m,teacher=false){
   }
   const purpose=wordPurpose(block),tinted=decorativeBoxes&&!visual.large;
   children.push(new Paragraph({text:block.title,heading:HeadingLevel.HEADING_2,spacing:{before:purpose==='activity'?300:240,after:110},keepNext:true,...(tinted&&purpose!=='reading'?{shading:{type:'clear',fill:visual.theme.soft||visual.theme.background},border:{left:{color:purpose==='activity'?visual.theme.accent:main,size:18,space:8,style:'single'}}}:{} )}));
+  if(block.kind==='assessment-specifications'){
+   children.push(writeTable(block.headers,block.rows,[20,20,40,10,10]));
+   continue;
+  }
   if(block.kind==='planning-moment'){
    for(const field of block.fields){
     children.push(new Paragraph({text:field.title,heading:HeadingLevel.HEADING_3,spacing:{before:105,after:70},keepNext:true}));
