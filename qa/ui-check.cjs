@@ -172,6 +172,35 @@ if(require.main===module)(async()=>{
  await page.evaluate(m=>{materialActual=m;renderizarDocumentoEnPantalla();cambiarHerramienta('crear');},assessment);
  if(!await resultStage.evaluate(node=>node.open))await resultStage.locator(':scope > summary').click();
  await openTeacherTools();
+ const view=page.getByLabel('Vista de la evaluación');
+ await sheet.getByRole('table',{name:/Tabla de especificaciones/}).waitFor({state:'hidden'});
+ await view.selectOption('teacher');
+ await sheet.getByRole('table',{name:/Tabla de especificaciones/}).getByText('100,0 %',{exact:true}).waitFor();
+ await sheet.getByLabel('Exigencia (%)').fill('70');
+ await sheet.getByLabel('Nota mínima').fill('1.5');
+ await sheet.getByRole('button',{name:'Guardar escala'}).click();
+ await sheet.getByLabel('Puntaje obtenido').fill('0.69');
+ await sheet.getByText('Nota: 3,9',{exact:true}).waitFor();
+ await sheet.getByLabel('Puntaje obtenido').fill('0.7');
+ await sheet.getByText('Nota: 4,0',{exact:true}).waitFor();
+ const editItem=sheet.getByRole('button',{name:'Editar Alternativa 1',exact:true}).first();
+ await editItem.click();
+ const itemDialog=page.getByRole('dialog',{name:'Editar Alternativa 1'});
+ await itemDialog.getByLabel('Justificación',{exact:true}).fill('CRITERIO RESERVADO: distingue el dato central.');
+ await itemDialog.getByRole('button',{name:'Guardar este ítem'}).click();
+ await sheet.getByRole('table',{name:/Tabla de especificaciones/}).getByText(/CRITERIO RESERVADO/).waitFor();
+ await sheet.screenshot({path:'/tmp/heva-qa/pauta-docente.png'});
+ await view.selectOption('student');
+ await sheet.getByRole('table',{name:/Tabla de especificaciones/}).waitFor({state:'hidden'});
+ const savedScale=await page.evaluate(()=>readHistory().find(x=>x.data.materialId===materialActual.materialId)?.data.escalaNotasHEVA);
+ assert.deepEqual(savedScale,{exigencia:70,minima:1.5});
+ for(const teacher of [false,true]){
+  for(const [format,extension] of [['word','docx'],['powerpoint','pptx']]){
+   const waiting=page.waitForEvent('download');
+   await page.evaluate(([format,teacher])=>HEVAOffice[format](materialActual,teacher),[format,teacher]);
+   await (await waiting).saveAs('/tmp/heva-qa/evaluacion-'+(teacher?'docente':'estudiante')+'.'+extension);
+  }
+ }
  const analytics=page.locator('#heva-learning-analytics');
  await analytics.locator('summary').click();
  await context.setOffline(true);
@@ -204,5 +233,5 @@ if(require.main===module)(async()=>{
  const control=page.locator('#heva-export-dialog');
  await control.getByText(/Práctica con apoyo 1.*recurso.*mapa.*Word/).waitFor();
  await control.getByRole('button',{name:'Volver a editar'}).click();
- assert.deepEqual(errors,[]);console.log(JSON.stringify({browser:'Chromium',checks:['abrir interfaz','editor de bloques','ajustes accesibles','lectura por sección','comparación','Word real','PPTX real','vista previa','reordenar y referencias','deshacer','encargo offline','persistencia de acceso','perfil de curso offline tras recarga','paquete de unidad','unidad interdisciplinaria y respaldo curricular','seguimiento curricular e informe','intercambio y búsqueda en banco','comparación agregada y CSV offline','búsqueda por conceptos y Moodle XML','aviso de recurso antes de exportar'],pageErrors:errors,artifacts:'/tmp/heva-qa'}));await browser.close();
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({browser:'Chromium',checks:['abrir interfaz','editor de bloques','ajustes accesibles','lectura por sección','comparación','Word real','PPTX real','vista previa','reordenar y referencias','deshacer','encargo offline','persistencia de acceso','perfil de curso offline tras recarga','paquete de unidad','unidad interdisciplinaria y respaldo curricular','seguimiento curricular e informe','intercambio y búsqueda en banco','escala docente, edición por hallazgo y exportaciones separadas','comparación agregada y CSV offline','búsqueda por conceptos y Moodle XML','aviso de recurso antes de exportar'],pageErrors:errors,artifacts:'/tmp/heva-qa'}));await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -52,7 +52,7 @@ function balanceChoices(input){
  }
  return {...result,equilibrioClaves:{aplicadas:applied,omitidas:skipped,conteo:totals}};
 }
-function blocks(m,teacher=false){
+function contentBlocks(m,teacher=false){
  // Reconocer guías pedagógicas importadas del Laboratorio aunque todavía
  // no traigan versionPedagogica=3. El exportador anterior omitía glosarios,
  // ejemplos y prácticas de estos materiales sin notificarlo.
@@ -64,4 +64,15 @@ function blocks(m,teacher=false){
  const pedagogicalImport=['GUIA','ACCESIBLE','TALLER'].includes(String(m.tipoMaterial||'').toUpperCase())&&
    fields.filter(Boolean).length>=2;
  if(m.versionPedagogica===3||pedagogicalImport){const p=typeof module==='object'&&module.exports?require('./heva-pedagogy.js'):globalThis.HEVAPedagogy;if(p)return p.blocks(m,teacher)}let out=[{title:m.titulo,text:[m.nivel,m.asignatura,m.temaEspecifico].filter(Boolean).join(' · ')},{title:'Objetivo curricular',text:m.objetivoAprendizaje||'Sin objetivo vinculado'},{title:'Lectura',text:m.introduccionLectura}];m.diapositivas.forEach(s=>out.push({title:s.titulo||'Diapositiva',text:Array.isArray(s.contenido)?s.contenido.join('\n'):s.contenido||''}));m.casosEstudio.forEach((c,i)=>out.push({title:`Situación ${i+1}: ${c.titulo||''}`,text:(c.contextoReal||'')+'\n'+(c.preguntaReflexion||'')}));m.preguntasAlternativas.forEach((p,i)=>out.push({title:`Pregunta ${i+1}`,text:(p.enunciado||'')+'\n'+(p.alternativas||[]).map(a=>`${a.letra}) ${a.texto}`).join('\n')}));m.preguntasDesarrollo.forEach((p,i)=>out.push({title:`Desarrollo ${i+1}`,text:p.enunciado+'\nRespuesta: ____________________________________________________'}));if(m.ticketSalida)out.push({title:'Ticket de salida',text:Object.values(m.ticketSalida).join('\n')});if(m.listaCotejoTP.length)out.push({title:'Lista de cotejo',text:m.listaCotejoTP.map(x=>x.criterio+': '+x.indicador).join('\n')});if(m.ajustes)out.push({title:'Ajustes de acceso',text:m.ajustes});if(teacher){out.push({title:'PAUTA DOCENTE · USO EXCLUSIVO',text:m.preguntasAlternativas.map((p,i)=>`${i+1}. ${p.claveCorrecta} · ${p.justificacion||''}`).join('\n')});m.preguntasDesarrollo.forEach((p,i)=>out.push({title:`Criterio desarrollo ${i+1}`,text:p.criterioEvaluacion||''}))}return out.filter(b=>b.text)}
+function blocks(m,teacher=false){
+ const out=contentBlocks(m,teacher);
+ if(m.tipoMaterial!=='EVALUACION')return out;
+ const node=typeof module==='object'&&module.exports;
+ const assessment=node?require('./heva-assessment.js'):globalThis.HEVAAssessment;
+ const pedagogy=node?require('./heva-pedagogy.js'):globalThis.HEVAPedagogy;
+ const [summary,...teacherBlocks]=assessment?.gradingBlocks(m,teacher,pedagogy?.readTaskTraces(m))||[];
+ if(summary)out.splice(2,0,summary);
+ out.push(...teacherBlocks);
+ return out;
+}
 return {norm,marco,subject,matches,catalog,material,validate,distribution,balanceChoices,blocks};});
