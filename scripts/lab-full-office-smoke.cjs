@@ -44,7 +44,7 @@ const material={
  try{
   const page=await browser.newPage({acceptDownloads:true,viewport:{width:1366,height:900}});
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:30000});
-  await page.waitForFunction(()=>window.HEVAOffice&&window.PptxGenJS&&window.docx,{timeout:30000});
+  await page.waitForFunction(()=>window.HEVAOffice,{timeout:30000});
   const preview=await page.evaluate(m=>window.HEVAOffice.preview(m,false),material);
   assert.ok(preview.pages.length>=17,'La portada y las 16 diapositivas deben estar presentes');
   assert.ok(preview.visualSummary.composedPages>=4,'No hay suficientes páginas con composición visual');

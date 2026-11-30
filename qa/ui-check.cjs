@@ -13,6 +13,7 @@ if(require.main===module)(async()=>{
  fs.mkdirSync('/tmp/heva-qa',{recursive:true});const browser=await chromium.launch({executablePath:process.env.HEVA_CHROMIUM_EXECUTABLE||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),headless:true,args:['--no-sandbox']});const context=await browser.newContext({acceptDownloads:true,viewport:{width:1440,height:1000},serviceWorkers:'block'});const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.dismiss());
  await page.route('**/*',route=>{const u=new URL(route.request().url());if(u.hostname!=='127.0.0.1')return route.abort();if(u.pathname.startsWith('/api/'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({objetivos:[],documents:[],fragments:[],exito:true})});return route.continue()});
  await page.goto(process.env.HEVA_QA_URL||'http://127.0.0.1:8765/',{waitUntil:'networkidle'});await page.waitForTimeout(300);
+ assert.deepEqual(await page.evaluate(()=>[Boolean(window.docx),Boolean(window.PptxGenJS)]),[false,false]);
  const openTeacherTools=async()=>{
   const tools=page.locator('#heva-result-edit');
   await tools.waitFor({state:'visible'});
@@ -60,6 +61,7 @@ if(require.main===module)(async()=>{
  await reader.getByRole('button',{name:'Cerrar',exact:true}).click();
  await page.getByRole('button',{name:'Comparar versiones',exact:true}).click();assert.ok(await page.locator('dialog').isVisible());await page.getByRole('button',{name:'Cerrar',exact:true}).click();
  for(const [name,fn]of [['qa.docx','word'],['qa.pptx','powerpoint']]){const download=page.waitForEvent('download');await page.evaluate(async fn=>{await HEVAOffice[fn](materialActual,false)},fn);await (await download).saveAs('/tmp/heva-qa/'+name);}
+ assert.deepEqual(await page.evaluate(()=>[Boolean(window.docx),Boolean(window.PptxGenJS)]),[true,true]);
  await page.evaluate(m=>{materialActual=m;renderizarDocumentoEnPantalla()},fixture('PRESENTACION'));await openTeacherTools();await page.getByRole('button',{name:'Vista previa PPT',exact:true}).click();assert.ok(await page.locator('.heva-slide-canvas').count()>10);await page.screenshot({path:'/tmp/heva-qa/preview.png'});await page.getByRole('button',{name:'Cerrar',exact:true}).click();
  await page.getByRole('button',{name:'Editar y ordenar bloques',exact:true}).click();await page.getByRole('button',{name:'Bajar',exact:true}).first().click();assert.equal(await page.evaluate(()=>materialActual.diapositivas[0].titulo),'Conexiones entre lugares');await page.getByRole('button',{name:'Cerrar',exact:true}).click();await page.getByRole('button',{name:'Deshacer último cambio',exact:true}).click();assert.equal(await page.evaluate(()=>materialActual.diapositivas[0].titulo),'Lo que aprenderemos');
  const before=await page.evaluate(()=>materialActual.materialId);await context.setOffline(true);await page.evaluate(()=>generarMaterialReal());assert.equal(await page.evaluate(()=>materialActual.materialId),before);assert.ok(await page.evaluate(()=>!!localStorage.getItem('heva-solicitud-pendiente-v1')));await context.setOffline(false);

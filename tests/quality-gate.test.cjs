@@ -106,3 +106,14 @@ test('pautas diferentes y escenarios distintos no generan estas advertencias',()
  ]}});
  assert.ok(!r.issues.some(x=>['PAUTAS_POCO_ESPECIFICAS','CASOS_CONTEXTO_REPETIDO'].includes(x.code)));
 });
+
+test('length signals are format-specific and remain guidance',()=>{
+ const long='palabra '.repeat(115);
+ const input={material:{tipoMaterial:'ACCESIBLE',duracionMinutos:45,introduccionLectura:long},sections:[{title:'Lectura',text:long.repeat(9)}]};
+ assert.ok(Q.inspect(input).issues.some(i=>i.code==='SOBRECARGA_BLOQUE_BREVE'));
+ assert.ok(Q.inspect(input).issues.some(i=>i.code==='LECTURA_ACCESIBLE_DENSA'));
+ assert.ok(!Q.inspect({...input,material:{...input.material,duracionMinutos:90}}).issues.some(i=>i.code==='SOBRECARGA_BLOQUE_BREVE'));
+ const deck=Q.inspect({material:{tipoMaterial:'PRESENTACION',diapositivas:[{contenido:[long]}]}});
+ assert.ok(deck.issues.some(i=>i.code==='PPT_SOBRECARGA_TEXTUAL'));
+ assert.equal(deck.heuristic,true);
+});

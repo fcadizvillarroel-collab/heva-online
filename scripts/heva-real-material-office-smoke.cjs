@@ -52,7 +52,7 @@ function check(name,data){report.checks.push({name,...data});console.log('REAL_O
   browser=await chromium.launch({headless:true});
   const page=await browser.newPage({viewport:{width:1366,height:850},acceptDownloads:true});
   await page.goto('http://127.0.0.1:8765/',{waitUntil:'domcontentloaded',timeout:40000});
-  await page.waitForFunction(()=>!!window.HEVAOffice&&!!window.PptxGenJS&&!!window.docx&&!!window.HEVAQualityGate,{timeout:45000});
+  await page.waitForFunction(()=>!!window.HEVAOffice&&!!window.HEVAQualityGate,{timeout:45000});
   const preview=await page.evaluate(m=>window.HEVAOffice.preview(m,false),ppt);
   check('previa_ppt',{paginasPreview:preview.pages?.length||null,composicion:preview.visualSummary||null});
   const pending=page.waitForEvent('download',{timeout:90000});

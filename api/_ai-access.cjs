@@ -30,9 +30,9 @@ async function protect(req,res){
   try{
    const limit=limitFor(process.env.HEVA_PILOT_DAILY_REQUESTS,100,1000);
    if(await checkQuota(url+'/rest/v1/rpc/heva_consumir_cuota_piloto',serviceHeaders,{p_limite:limit}))return true;
-   res.status(429).json({codigo:'AI_PILOT_QUOTA_EXHAUSTED',error:'El piloto alcanzó su límite diario de solicitudes de IA.'});
+   res.status(429).json({codigo:'AI_PILOT_QUOTA_EXHAUSTED',error:'El piloto alcanzó su límite diario de solicitudes de IA. El catálogo de OA y los materiales guardados siguen disponibles.'});
   }catch{
-   res.status(503).json({codigo:'AI_QUOTA_UNAVAILABLE',error:'No se pudo verificar la cuota del piloto.'});
+   res.status(503).json({codigo:'AI_QUOTA_UNAVAILABLE',error:'No se pudo verificar la cuota del piloto. Puedes abrir materiales guardados o consultar el catálogo de OA.'});
   }
   return false;
  }
