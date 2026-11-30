@@ -1,6 +1,24 @@
 (function(root){
 const safeName=s=>s.replace(/[^\p{L}\p{N} -]/gu,'').slice(0,90)||'HEVA_material';
 function download(blob,name){let a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
+const loadingEngines=new Map();
+async function ensureEngine(key,src,name){
+ if(root[key])return root[key];
+ if(!root.document?.head)throw Error('El motor '+name+' no está disponible.');
+ if(!loadingEngines.has(key)){
+  const script=root.document.createElement('script');
+  script.src=src;script.async=true;
+  const loading=new Promise((resolve,reject)=>{
+   script.onload=()=>{
+    if(root[key])resolve(root[key]);
+    else reject(Error('El motor '+name+' no se inicializó. Intenta exportar nuevamente.'));
+   };
+   script.onerror=()=>reject(Error('No se pudo cargar '+name+'. Comprueba la conexión e intenta nuevamente.'));
+  }).finally(()=>{loadingEngines.delete(key);script.remove();});
+  loadingEngines.set(key,loading);root.document.head.append(script);
+ }
+ return loadingEngines.get(key);
+}
 function wordBlocks(material,teacher){
  const blocks=HEVA.blocks(material,teacher);
  return root.HEVAGuideVisuals?.plan(material,blocks,root.HEVAContextAssets,HEVA.blocks(material,false).length)||blocks;
@@ -11,7 +29,7 @@ function tableHeadings(block,teacher){
  return String(block.text).match(/(?:tabla|cuadro)[^.!?\n]{0,100}dos columnas\s*\(\s*['“"]([^'”"]{1,35})['”"]\s*y\s*['“"]([^'”"]{1,35})['”"]\s*\)/i)?.slice(1)||null;
 }
 async function word(m,teacher=false){
- if(!root.docx)throw Error('No se cargó el exportador Word local. Recarga la página.');
+ await ensureEngine('docx','/vendor/docx.js','Word');
  const material=HEVA.material(m),visual=root.HEVATemplates.layout(material);
  const {Document,Packer,Paragraph,TextRun,HeadingLevel,AlignmentType,Footer,PageNumber,Table,TableRow,TableCell,WidthType}=root.docx;
  const blocks=wordBlocks(material,teacher);
@@ -458,7 +476,7 @@ function preview(m,teacher=false){
  return {pages:record,visualSummary:{interiorPages:record.length-1,interiorImages:record.slice(1).reduce((n,p)=>n+p.elements.filter(x=>x.kind==='image').length,0),charts:record.reduce((n,p)=>n+p.elements.filter(x=>x.kind==='chart').length,0),diagrams:record.filter(p=>p.visualKind==='diagram').length,composedPages:record.slice(1).filter(p=>p.elements.some(x=>x.kind==='shape'&&x.shape==='roundRect')).length,cardPages:record.filter(p=>p.visualKind==='cards').length},width:13.333,height:7.5,limitation:'Comparte paginación y geometría con PPTX. Las fuentes y saltos de línea pueden variar en PowerPoint; comprobar el archivo final.'};
 }
 async function powerpoint(m,teacher=false){
- if(!root.PptxGenJS)throw Error('No se cargó el exportador PowerPoint. Recarga la página.');
+ await ensureEngine('PptxGenJS','/vendor/pptxgen.js','PowerPoint');
  const material=HEVA.material(m),visual=root.HEVATemplates.layout(material),theme=visual.theme;
  const ppt=new root.PptxGenJS();ppt.layout='LAYOUT_WIDE';ppt.author='Escuela Héctor Valenzuela CEA';ppt.subject=material.objetivoAprendizaje||'';ppt.title=material.titulo;
  ppt.lang='es-CL';ppt.theme={headFontFace:theme.font||'Aptos Display',bodyFontFace:theme.font||'Aptos',lang:'es-CL'};

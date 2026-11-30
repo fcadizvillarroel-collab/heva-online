@@ -121,6 +121,18 @@ function inspect({material={},sections=[],visuals=[]}={}){
   const inside=visuals.filter(v=>v&&typeof v==='object');
   if(inside.length>=8&&inside.filter(v=>v.visualKind==='cards').length>=Math.ceil(inside.length*.75))add('PPT_FORMATO_REPETITIVO','Al menos tres cuartas partes de las diapositivas utilizan el mismo diseño de tarjetas.',10);
  }
+ const minutes=material.planificacionClase?.duracion??material.planGeneracion?.planificacionClase?.duracion??material.duracionMinutos;
+ const words=value=>String(value||'').trim().split(/\s+/).filter(Boolean).length;
+ const instructional=sections.filter(s=>!/(?:fuentes consultadas|referencia|pauta docente)/i.test(s?.title||''));
+ if(Number.isFinite(minutes)&&minutes>0&&minutes<=45&&instructional.reduce((total,s)=>total+words(s?.text),0)>950){
+  add('SOBRECARGA_BLOQUE_BREVE','El material supera 950 palabras para un bloque de hasta 45 minutos. Revisa cuánto tiempo requieren la lectura y las actividades.',12);
+ }
+ if(material.tipoMaterial==='ACCESIBLE'&&String(material.introduccionLectura||'').split(/\n+/).some(p=>words(p)>110)){
+  add('LECTURA_ACCESIBLE_DENSA','La lectura accesible contiene un párrafo de más de 110 palabras. Divide las ideas en tramos breves con encabezados claros.',10);
+ }
+ if(material.tipoMaterial==='PRESENTACION'&&(Array.isArray(material.diapositivas)?material.diapositivas:[]).some(d=>words(Array.isArray(d?.contenido)?d.contenido.join(' '):d?.contenido)>95)){
+  add('PPT_SOBRECARGA_TEXTUAL','Al menos una diapositiva supera las 95 palabras. Conserva los datos imprescindibles y divide el resto en unidades con sentido.',12);
+ }
  const oa=norm(material.objetivoAprendizaje||material.oaTexto||'').trim();
  if(teaching&&!oa)add('OA_NO_VISIBLE','No se identificó el objetivo curricular en el material recibido por el auditor.',10);
  const repeated=sections.map(s=>norm(s.text).replace(/\s+/g,' ').trim()).filter(t=>t.length>70);if(new Set(repeated).size<repeated.length)add('SECCIONES_DUPLICADAS','Hay secciones extensas idénticas.',20);
