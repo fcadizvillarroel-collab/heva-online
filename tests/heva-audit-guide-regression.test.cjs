@@ -13,8 +13,14 @@ test('La revisión no crea alertas repetidas por mera diferencia entre verbos',(
  const m={objetivoAprendizaje:'Expresar oralmente con claridad',preguntasAlternativas:[{enunciado:'Identifica el destinatario y explica por qué es adecuado el saludo'}],trazabilidadEstrategia:[{referencia:'ALT-1',evidencia:'Identifica el destinatario' }]};
  assert.equal(T.inspect(m).issues.filter(x=>x.code.startsWith('EVIDENCIA_')).length,0);
 });
-test('Guía no se audita como PowerPoint de 49 diapositivas',()=>{
- const code=fs.readFileSync(require('node:path').join(__dirname,'../heva-office.js'),'utf8');
- assert.match(code,/const slides=isPresentation\?presentationPages/);
- assert.match(code,/if\(isPresentation&&slides>35\)/);
+test('Audita la extensión de una guía al revisar PowerPoint y conserva el control de Word',()=>{
+ const ctx={HEVA:{material:m=>m,blocks:m=>m.blocks},HEVATemplates:require('../heva-templates.js')};
+ require('node:vm').runInNewContext(fs.readFileSync(require.resolve('../heva-office.js'),'utf8'),ctx);
+ const guide={tipoMaterial:'GUIA',titulo:'Guía de prueba',blocks:Array.from({length:48},(_,i)=>({title:'Sección '+i,text:'Una idea distinta.'}))};
+ const word=ctx.HEVAOffice.auditExport(guide,false,'Word');
+ assert.equal(word.estimatedSlides,0);
+ assert.ok(!word.issues.some(issue=>issue.code==='PPT_EXTENSO'));
+ const slides=ctx.HEVAOffice.auditExport(guide,false,'PowerPoint');
+ assert.equal(slides.estimatedSlides,49);
+ assert.ok(slides.issues.some(issue=>issue.code==='PPT_EXTENSO'));
 });

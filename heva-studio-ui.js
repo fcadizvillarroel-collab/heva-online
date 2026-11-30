@@ -89,8 +89,80 @@ function compareDocuments(){
 function drawDocs(){const list=document.getElementById('studio-doc-list');if(!list)return;const marked=selected().map(d=>d.id);list.innerHTML=docs().map(d=>'<p><label><input type="checkbox" id="studio-doc-'+d.id+'" '+(marked.includes(d.id)?'checked':'')+'> '+E(d.titulo)+' · '+d.texto.length+' caracteres</label> <button type="button" data-edit-doc="'+d.id+'">Editar texto</button> <button type="button" data-remove="'+d.id+'">Eliminar</button></p>').join('');list.querySelectorAll('[data-edit-doc]').forEach(b=>b.onclick=()=>editDocument(b.dataset.editDoc));list.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{localStorage.setItem('heva_documentos_v1',JSON.stringify(docs().filter(d=>d.id!==b.dataset.remove)));drawDocs()});list.querySelectorAll('input').forEach(c=>c.onchange=()=>{const issues=S.validateExtras({documentosBase:selected()});if(issues.length){c.checked=false;document.getElementById('studio-doc-status').textContent=issues.join(' ')}})}
 function editDocument(id){const d=docs().find(x=>x.id===id);if(!d)return;const dialog=document.createElement('dialog');dialog.style.cssText='width:80vw;max-width:900px;padding:20px';const title=document.createElement('input'),text=document.createElement('textarea'),save=document.createElement('button'),cancel=document.createElement('button'),msg=document.createElement('p');title.value=d.titulo;title.maxLength=200;title.setAttribute('aria-label','Título del documento base');text.value=d.texto;text.maxLength=20000;text.rows=16;text.style.width='100%';text.setAttribute('aria-label','Texto del documento base');save.textContent='Guardar versión del documento';cancel.textContent='Cancelar';cancel.onclick=()=>{dialog.close();dialog.remove()};save.onclick=()=>{if(!title.value.trim()||!text.value.trim()){msg.textContent='Completa título y texto.';return}try{const list=docs().map(x=>x.id===id?{...x,titulo:title.value,texto:text.value,version:(x.version||1)+1,fecha:new Date().toISOString()}:x);localStorage.setItem('heva_documentos_v1',JSON.stringify(list));drawDocs();dialog.close();dialog.remove()}catch{msg.textContent='No hay espacio local. Respalda tus documentos antes de continuar.'}};dialog.append(title,text,msg,save,cancel);document.body.append(dialog);dialog.showModal()}
 function install(m){materialActual=m;renderizarDocumentoEnPantalla();guardarEnHistorial(false);renderizarDocumentoEnPantalla()}
+function focusTool(target){
+ if(!target)return;
+ for(let parent=target;parent;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;
+ target.focus({preventScroll:true});
+ target.scrollIntoView({block:'center'});
+}
+function mountAgents(host,m){
+ const section=document.createElement('details');
+ section.className='border rounded p-3 mb-3';
+ section.id='heva-educational-agents';
+ section.innerHTML='<summary class="font-bold cursor-pointer">Agentes educativos</summary>'+
+ '<div class="grid gap-3 mt-3 sm:grid-cols-2">'+
+ '<section class="border rounded p-3"><h4 class="font-bold">Revisor de evaluaciones</h4>'+
+ '<p class="text-sm">Revisa consignas, claves, distractores y criterios. Abre el ítem indicado para editarlo.</p>'+
+ '<button type="button" data-agent="assessment">Ver hallazgos por ítem</button> '+
+ '<button type="button" data-agent="forms">Comparar formas A y B</button></section>'+
+ '<section class="border rounded p-3"><h4 class="font-bold">Verificador de fuentes</h4>'+
+ '<p class="text-sm">Consulta los documentos y los contrastes de esta versión. La revisión independiente comprueba citas y también aporta hallazgos a la evaluación.</p>'+
+ '<button type="button" data-agent="sources">Abrir evidencia documental</button> '+
+ '<button type="button" data-agent="review">Solicitar revisión independiente</button></section>'+
+ '<section class="border rounded p-3"><h4 class="font-bold">Diseñador de recuperación</h4>'+
+ '<p class="text-sm">Prepara un borrador vinculado al mismo OA para retomar el aprendizaje con los datos y recursos incluidos.</p>'+
+ '</section><section class="border rounded p-3"><h4 class="font-bold">Asistente editorial</h4>'+
+ '<p class="text-sm">Revisa la distribución y los recursos de Word y PowerPoint antes de descargar.</p>'+
+ '<button type="button" data-agent="word">Revisar Word</button> '+
+ '<button type="button" data-agent="slides">Revisar PowerPoint</button> '+
+ '<button type="button" data-agent="preview">Ver diapositivas</button></section></div>'+
+ '<p id="heva-agents-status" role="status" class="text-sm mt-2"></p>';
+ const action=(id,callback)=>{const button=section.querySelector('[data-agent="'+id+'"]');button.onclick=callback;return button;};
+ const hasItems=m.tipoMaterial==='EVALUACION'&&HEVAAssessment.items(m).length>0;
+ action('assessment',()=>{
+  const view=document.getElementById('heva-assessment-view');
+  if(!view)return;
+  view.value='teacher';view.dispatchEvent(new Event('change'));
+  focusTool(document.getElementById('heva-refresh-item-review'));
+ }).disabled=!hasItems;
+ action('forms',()=>focusTool(host.querySelector('#heva-assessment-forms summary'))).disabled=!hasItems;
+ const showSources=()=>{
+  cambiarHerramienta('revision');
+  focusTool(document.querySelector('#material-sources-panel > summary'));
+ };
+ action('sources',showSources);
+ action('review',async()=>{
+  const status=section.querySelector('#heva-agents-status');
+  if(busy||qualityBusy||window.HEVAReviewStudio?.isBusy()){
+   status.textContent='Ya hay una solicitud en curso.';return;
+  }
+  section.open=true;
+  status.textContent='Consultando fuentes y solicitando revisión independiente…';
+  try{
+   await reviewOnlyHEVA();
+   const updated=document.getElementById('heva-educational-agents');
+   if(updated)updated.open=true;
+   showSources();
+  }catch(error){status.textContent=error.message;}
+ }).disabled=!m.autoriaIA?.proveedor;
+ action('word',()=>prepararExportacionHEVA('Word'));
+ action('slides',()=>prepararExportacionHEVA('PowerPoint'));
+ action('preview',()=>document.getElementById('heva-preview-office')?.click());
+ const recovery=host.querySelector('#studio-recovery');
+ recovery.onclick=async()=>{
+  await adapt('RECUPERACION');
+  host.querySelector('#studio-preview')?.scrollIntoView({block:'nearest'});
+ };
+ section.querySelectorAll('.grid > section')[2].append(recovery);
+ const editor=host.querySelector('details:not(#heva-assessment-forms)');
+ const results=document.createElement('div');
+ results.append(host.querySelector('#studio-status'),host.querySelector('#studio-preview'));
+ editor.after(results);
+ host.prepend(section);
+}
 function panel(){
  mountDocs();
+ const agentsOpen=document.getElementById('heva-educational-agents')?.open;
  document.getElementById('studio-panel')?.remove();
  if(!materialActual||materialActual.versionPedagogica!==3)return;
  const m=materialActual,anchor=document.getElementById('heva-studio-workspace');
@@ -122,7 +194,7 @@ function panel(){
  '<div id="studio-preview" style="overflow-wrap:anywhere"></div></details>';
  el.querySelectorAll('button').forEach(button=>{button.style.padding='9px 10px';button.style.margin='5px 0';button.style.borderRadius='7px';button.style.border=button.id==='studio-edit'?'none':'1px solid #b98d67';button.style.fontSize='12px';button.style.fontWeight='600'});
  if(m.tipoMaterial==='EVALUACION'&&HEVAAssessment.items(m).length){
-  const exportForms=document.createElement('details');
+  const exportForms=document.createElement('details');exportForms.id='heva-assessment-forms';
   exportForms.innerHTML='<summary>Exportar formas A y B en Word</summary>'+
    '<p>Elige otra evaluación guardada con el mismo OA, tiempo, formatos y puntajes para usar preguntas distintas. Revisa la dificultad de ambas antes de aplicarlas.</p>'+
    '<label>Origen de la forma B <select data-form-source></select></label> '+
@@ -227,7 +299,7 @@ function panel(){
  renderTurns();
  el.querySelector('#studio-assistant').onsubmit=async event=>{
   event.preventDefault();
-  if(busy||window.HEVAReviewStudio?.isBusy())return;
+  if(busy||qualityBusy||window.HEVAReviewStudio?.isBusy())return;
   const command=el.querySelector('#studio-command');
   const instruction=command.value.trim();
   const action=S.conversationAction(materialActual,instruction);
@@ -249,10 +321,11 @@ function panel(){
  document.getElementById('studio-edit').onclick=edit;
  document.getElementById('studio-improve').onclick=improve;
  document.getElementById('studio-access').onclick=()=>adapt('ACCESIBLE');
- document.getElementById('studio-recovery').onclick=()=>adapt('RECUPERACION');
+ mountAgents(el,m);
+ el.querySelector('#heva-educational-agents').open=Boolean(agentsOpen);
 }
 async function improve(){
- if(busy||window.HEVAReviewStudio?.isBusy())return;
+ if(busy||qualityBusy||window.HEVAReviewStudio?.isBusy())return;
  syncEdits();const original=materialActual,snapshot=fingerprint(),modo=document.getElementById('studio-mode').value,instrucciones=document.getElementById('studio-global-instruction').value;
  busy=true;pending=null;const preview=document.getElementById('studio-preview');preview.replaceChildren();status('Preparando mejora pedagógica; el original permanece intacto.');
  try{
@@ -261,12 +334,12 @@ async function improve(){
   syncEdits();if(materialActual!==original||fingerprint()!==snapshot)throw Error('El material cambió. Solicita otra propuesta.');
   const next=globalThis.HEVASlideDesign?.restoreImages(original,d.material)||d.material;
   for(const [title,mat] of [['Original',original],['Propuesta',next]]){const details=document.createElement('details'),h=document.createElement('summary'),pre=document.createElement('pre');h.textContent=title;pre.style.cssText='white-space:pre-wrap;max-height:380px;overflow:auto';pre.textContent=HEVAPedagogy.blocks(mat,true).map(b=>b.title+'\n'+b.text).join('\n\n');details.append(h,pre);preview.append(details);}
-  const apply=document.createElement('button');apply.type='button';apply.textContent='Aceptar mejora y guardar versión';apply.onclick=()=>{if(busy||window.HEVAReviewStudio?.isBusy())return;syncEdits();if(materialActual!==original||fingerprint()!==snapshot){status('El original cambió. Solicita otra propuesta.');return;}guardarEnHistorial(false);install(next);status('Mejora guardada. Revisión independiente y validación docente pendientes.');};
+  const apply=document.createElement('button');apply.type='button';apply.textContent='Aceptar mejora y guardar versión';apply.onclick=()=>{if(busy||qualityBusy||window.HEVAReviewStudio?.isBusy())return;syncEdits();if(materialActual!==original||fingerprint()!==snapshot){status('El original cambió. Solicita otra propuesta.');return;}guardarEnHistorial(false);install(next);status('Mejora guardada. Revisión independiente y validación docente pendientes.');};
   const discard=document.createElement('button');discard.type='button';discard.textContent='Descartar propuesta';discard.onclick=()=>{preview.replaceChildren();status('Propuesta descartada. Original intacto.');};preview.append(apply,discard);status('Propuesta lista para comparar (incluye pauta docente).');
  }catch(e){status(e.message)}finally{busy=false}
 }
-async function edit(){if(busy||window.HEVAReviewStudio?.isBusy())return;syncEdits();const original=materialActual,snapshot=fingerprint(),id=document.getElementById('studio-section').value,instrucciones=document.getElementById('studio-instruction').value;if(!instrucciones.trim()){status('Escribe qué deseas mejorar en la sección.');return}busy=true;pending=null;document.getElementById('studio-preview').replaceChildren();status('Preparando una propuesta para la sección seleccionada…');try{const r=await fetch('/api/studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({material:globalThis.HEVASlideDesign?.forAI(original)||original,seccion:id,instrucciones}),signal:AbortSignal.timeout(58000)}),d=await r.json();if(!r.ok)throw Error([d.error,d.detalle].filter(Boolean).join(' '));syncEdits();if(materialActual!==original||fingerprint()!==snapshot)throw Error('El material cambió durante la consulta. Vuelve a solicitar la propuesta sobre la versión actual.');pending={material:globalThis.HEVASlideDesign?.restoreImages(original,d.material)||d.material,snapshot,original};const preview=document.getElementById('studio-preview');preview.replaceChildren();for(const [title,mat]of [['Actual',original],['Propuesta',d.material]]){const h=document.createElement('h4'),pre=document.createElement('pre');h.textContent=title;pre.style.cssText='white-space:pre-wrap;max-height:300px;overflow:auto;background:white;padding:12px';pre.textContent=JSON.stringify(S.section(mat,id).value,null,2);preview.append(h,pre)}const apply=document.createElement('button');apply.textContent='Aplicar y guardar nueva versión';apply.onclick=()=>{syncEdits();if(materialActual!==pending.original||fingerprint()!==pending.snapshot){status('El original cambió. Solicita una nueva propuesta.');return}guardarEnHistorial(false);const next=pending.material;pending=null;install(next);status('Sección actualizada y versión guardada. La revisión independiente queda pendiente.')};preview.append(apply);status('Propuesta lista. El material original sigue intacto hasta aplicarla.')}catch(e){status(e.message)}finally{busy=false}}
-async function adapt(type,instruction='',convert=false){if(busy||window.HEVAReviewStudio?.isBusy())return;syncEdits();guardarEnHistorial(false);const original=materialActual,snapshot=fingerprint();busy=true;status('Creando una adaptación vinculada al original…');try{const plan=convert?S.conversionPlan(original,type):S.adaptationPlan(original,type);if(instruction)plan.instruccionesDocente=(plan.instruccionesDocente+'\nPreferencia docente: '+instruction).slice(0,12000);const issues=S.validateExtras(plan);if(issues.length)throw Error(issues.join('; '));if(hevaRecoveryRunning()||(localStorage.getItem(HEVA_RECOVERY_KEY)&&!recoveryRead(plan)))throw Error('Hay otro encargo con avance guardado. Retómalo antes de crear esta versión.');let d;if(plan.tipoMaterial==='PRESENTACION'||plan.cantAlternativas+plan.cantDesarrollo+plan.cantCasos>=8)d=await recuperarMaterialHEVA(plan);else{const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(plan),signal:AbortSignal.timeout(58000)});d=await r.json();if(!r.ok){if(r.status>=400&&r.status!==400)d=await recuperarMaterialHEVA(plan);else throw Error([d.error,d.detalle].filter(Boolean).join(' '))}}if(!d.material)throw Error('No se completó la adaptación. El original está guardado.');syncEdits();if(materialActual!==original||fingerprint()!==snapshot)throw Error('El original cambió durante la generación; se conserva la versión actual.');delete d.material.materialId;delete d.material.version;const preview=document.getElementById('studio-preview');preview.replaceChildren();const title=document.createElement('h4');title.textContent='Propuesta de adaptación';const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;max-height:400px;overflow:auto';pre.textContent=HEVAPedagogy.blocks(d.material,false).map(b=>b.title+'\n'+b.text).join('\n\n');const apply=document.createElement('button');apply.type='button';apply.textContent='Guardar adaptación como material separado';apply.onclick=()=>{syncEdits();if(materialActual!==original||fingerprint()!==snapshot){status('El original cambió; solicita una nueva adaptación.');return;}install(d.material);hevaRecoveryCommit(plan);status('Adaptación guardada por separado.');};preview.append(title,pre,apply);status('Adaptación lista para revisar; el original no ha cambiado.')}catch(e){status(e.message)}finally{busy=false}}
+async function edit(){if(busy||qualityBusy||window.HEVAReviewStudio?.isBusy())return;syncEdits();const original=materialActual,snapshot=fingerprint(),id=document.getElementById('studio-section').value,instrucciones=document.getElementById('studio-instruction').value;if(!instrucciones.trim()){status('Escribe qué deseas mejorar en la sección.');return}busy=true;pending=null;document.getElementById('studio-preview').replaceChildren();status('Preparando una propuesta para la sección seleccionada…');try{const r=await fetch('/api/studio',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({material:globalThis.HEVASlideDesign?.forAI(original)||original,seccion:id,instrucciones}),signal:AbortSignal.timeout(58000)}),d=await r.json();if(!r.ok)throw Error([d.error,d.detalle].filter(Boolean).join(' '));syncEdits();if(materialActual!==original||fingerprint()!==snapshot)throw Error('El material cambió durante la consulta. Vuelve a solicitar la propuesta sobre la versión actual.');pending={material:globalThis.HEVASlideDesign?.restoreImages(original,d.material)||d.material,snapshot,original};const preview=document.getElementById('studio-preview');preview.replaceChildren();for(const [title,mat]of [['Actual',original],['Propuesta',d.material]]){const h=document.createElement('h4'),pre=document.createElement('pre');h.textContent=title;pre.style.cssText='white-space:pre-wrap;max-height:300px;overflow:auto;background:white;padding:12px';pre.textContent=JSON.stringify(S.section(mat,id).value,null,2);preview.append(h,pre)}const apply=document.createElement('button');apply.textContent='Aplicar y guardar nueva versión';apply.onclick=()=>{syncEdits();if(materialActual!==pending.original||fingerprint()!==pending.snapshot){status('El original cambió. Solicita una nueva propuesta.');return}guardarEnHistorial(false);const next=pending.material;pending=null;install(next);status('Sección actualizada y versión guardada. La revisión independiente queda pendiente.')};preview.append(apply);status('Propuesta lista. El material original sigue intacto hasta aplicarla.')}catch(e){status(e.message)}finally{busy=false}}
+async function adapt(type,instruction='',convert=false){if(busy||qualityBusy||window.HEVAReviewStudio?.isBusy())return;syncEdits();guardarEnHistorial(false);const original=materialActual,snapshot=fingerprint();busy=true;status('Creando una adaptación vinculada al original…');try{const plan=convert?S.conversionPlan(original,type):S.adaptationPlan(original,type);if(instruction)plan.instruccionesDocente=(plan.instruccionesDocente+'\nPreferencia docente: '+instruction).slice(0,12000);const issues=S.validateExtras(plan);if(issues.length)throw Error(issues.join('; '));if(hevaRecoveryRunning()||(localStorage.getItem(HEVA_RECOVERY_KEY)&&!recoveryRead(plan)))throw Error('Hay otro encargo con avance guardado. Retómalo antes de crear esta versión.');let d;if(plan.tipoMaterial==='PRESENTACION'||plan.cantAlternativas+plan.cantDesarrollo+plan.cantCasos>=8)d=await recuperarMaterialHEVA(plan);else{const r=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(plan),signal:AbortSignal.timeout(58000)});d=await r.json();if(!r.ok){if(r.status>=400&&r.status!==400)d=await recuperarMaterialHEVA(plan);else throw Error([d.error,d.detalle].filter(Boolean).join(' '))}}if(!d.material)throw Error('No se completó la adaptación. El original está guardado.');if(d.material.objetivoAprendizaje!==plan.objetivoAprendizaje)throw Error('La propuesta cambió el OA. El original sigue guardado.');syncEdits();if(materialActual!==original||fingerprint()!==snapshot)throw Error('El original cambió durante la generación; se conserva la versión actual.');delete d.material.materialId;delete d.material.version;const preview=document.getElementById('studio-preview');preview.replaceChildren();const title=document.createElement('h4');title.textContent='Propuesta de adaptación';const pre=document.createElement('pre');pre.style.cssText='white-space:pre-wrap;max-height:400px;overflow:auto';pre.textContent=HEVAPedagogy.blocks(d.material,false).map(b=>b.title+'\n'+b.text).join('\n\n');const apply=document.createElement('button');apply.type='button';apply.textContent='Guardar adaptación como material separado';apply.onclick=()=>{syncEdits();if(materialActual!==original||fingerprint()!==snapshot){status('El original cambió; solicita una nueva adaptación.');return;}install(d.material);hevaRecoveryCommit(plan);status('Adaptación guardada por separado.');};preview.append(title,pre,apply);status('Adaptación lista para revisar; el original no ha cambiado.')}catch(e){status(e.message)}finally{busy=false}}
 function compare(){syncEdits();let m=materialActual,history;try{history=JSON.parse(localStorage.getItem('heva_historial')||'[]')}catch{history=[]}const original=m.derivacion?history.find(x=>x.data.materialId===m.derivacion.origenId&&x.data.version===m.derivacion.origenVersion)?.data:history.find(x=>x.data.materialId===m.materialId&&x.data.version<m.version)?.data;if(!original){status('Todavía no hay una versión anterior u original guardado para comparar.');return}const dialog=document.createElement('dialog');dialog.style.cssText='width:90vw;max-width:1200px;max-height:90vh;padding:22px';const h=document.createElement('h3');h.textContent='Comparación · '+S.changes(original,m).length+' secciones distintas';dialog.append(h);const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px';for(const [label,mat]of [['Original',original],['Actual',m]]){const box=document.createElement('section'),title=document.createElement('h4'),pre=document.createElement('pre');title.textContent=label+' · '+mat.titulo;pre.style.cssText='white-space:pre-wrap;max-height:65vh;overflow:auto';pre.textContent=HEVAPedagogy.blocks(mat,false).map(b=>b.title+'\n'+b.text).join('\n\n');box.append(title,pre);grid.append(box)}dialog.append(grid);const close=document.createElement('button');close.textContent='Cerrar comparación';close.onclick=()=>{dialog.close();dialog.remove()};dialog.append(close);document.body.append(dialog);dialog.showModal()}
 window.HEVAStudioUI={mount:panel,isBusy:()=>busy};
 const prior=renderizarDocumentoEnPantalla;renderizarDocumentoEnPantalla=function(...args){const result=prior.apply(this,args);panel();mountHistoryCompare();return result};mountDocs();mountHistoryCompare();if(materialActual)panel();
