@@ -41,3 +41,20 @@ Más contexto en [mapa canónico](docs/HEVA_MAPA_CANONICO_SIN_DUPLICADOS_2026112
 ## Comprobación posterior de publicación
 
 El 26 de noviembre de 2026, el dominio principal respondió con el commit `5fb5443` en Vercel, en estado READY. La consulta verificada devolvió 407 objetivos vigentes con 407 claves distintas. Este cotejo acredita la lectura del catálogo en producción. La evidencia anterior sobre RPC y RLS sigue registrada arriba. El acceso con cuentas reales y la operación de cuotas del piloto continúan pendientes de comprobación.
+
+## Seguimiento operativo · 6 de diciembre de 2026
+
+Esta sección registra una comprobación posterior, sin alterar permisos, políticas, secretos ni cuotas.
+
+- **Despliegue de prueba:** la PR #119 está abierta, con base `main` en `a814a1d` y rama `feat/agentes-educativos` en `69a5e1b`. Vercel Preview está READY; producción continúa en el commit de `main`, sin incorporar esta PR.
+- **Pruebas del código de la PR:** 1.218/1.218 pruebas Node aprobadas. Chromium terminó sin errores de página; generó DOCX y PPTX reales y recorrió la interfaz en cuatro anchos. Los flujos de revisión y generación de agentes usan respuestas de IA simuladas en esta suite. No se consideran prueba de proveedores reales.
+- **Catálogo en Preview:** `catalogo-publicado.json` respondió HTTP 200 con 407 registros, 407 claves únicas, 407 aprobados y ningún texto literal vacío. No se reimportó ni modificó el catálogo.
+- **Módulos web:** los seis módulos JavaScript principales modificados por la PR respondieron HTTP 200. `GET /api/review` respondió 405 con indicación de usar POST, como establece el contrato de la ruta.
+- **Prueba real de IA:** pendiente. El endpoint exige material con versión pedagógica 3 y pasa por `api/_ai-access.cjs`; para una prueba completa se necesita una sesión docente válida si se activa el requisito de autenticación. La suite Chromium no aporta esa evidencia.
+- **Configuración de acceso/cuotas:** la auditoría previa de variables Vercel no encontró `HEVA_PILOT_SHARED_QUOTA` ni `HEVA_AI_REQUIRE_AUTH`. No se activaron: el control de cuota compartida requiere conexión funcional a Supabase y no equivale a identificar docentes; el requisito de autenticación puede bloquear solicitudes si no existen cuentas y perfiles válidos.
+- **Supabase:** el proyecto HEVA aparece en el listado con estado `ACTIVE_HEALTHY`, pero las consultas de tablas y Security Advisors realizadas en esta revisión terminaron con timeout / aviso de hibernación. Por tanto, no se certifica el estado operativo actual de RLS, permisos, RPC ni cuotas a partir de esta pasada. No se ejecutó SQL de escritura ni se modificó la base.
+- **Validación docente:** sigue pendiente revisar materiales concretos y aprobar exactitud disciplinar, citas, adecuación al OA y legibilidad de los archivos finales.
+
+### Criterio de cierre
+
+No fusionar la PR #119 ni promoverla a producción hasta completar: (1) una solicitud POST autenticada de revisión independiente con proveedor gratuito real, (2) una verificación operativa de Supabase y de las políticas de acceso/cuotas, y (3) una inspección docente de al menos un material real y sus exportaciones. Mantener la PR y Preview como entorno de prueba mientras tanto. No reconstruir los 407 OA ni crear un segundo HEVA.
