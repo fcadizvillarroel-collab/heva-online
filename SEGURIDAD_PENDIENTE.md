@@ -37,7 +37,6 @@ Se registraron tres migraciones: `heva_harden_admin_grants_and_staging_search_pa
 
 Más contexto en [mapa canónico](docs/HEVA_MAPA_CANONICO_SIN_DUPLICADOS_20261123.md). Las verificaciones futuras deben tomar esta hoja como referencia y actualizarla cuando haya nueva evidencia, sin crear nuevos paneles ni registros paralelos.
 
-
 ## Comprobación posterior de publicación
 
 El 26 de noviembre de 2026, el dominio principal respondió con el commit `5fb5443` en Vercel, en estado READY. La consulta verificada devolvió 407 objetivos vigentes con 407 claves distintas. Este cotejo acredita la lectura del catálogo en producción. La evidencia anterior sobre RPC y RLS sigue registrada arriba. El acceso con cuentas reales y la operación de cuotas del piloto continúan pendientes de comprobación.
@@ -58,3 +57,20 @@ Esta sección registra una comprobación posterior, sin alterar permisos, polít
 ### Criterio de cierre
 
 No fusionar la PR #119 ni promoverla a producción hasta completar: (1) una solicitud POST autenticada de revisión independiente con proveedor gratuito real, (2) una verificación operativa de Supabase y de las políticas de acceso/cuotas, y (3) una inspección docente de al menos un material real y sus exportaciones. Mantener la PR y Preview como entorno de prueba mientras tanto. No reconstruir los 407 OA ni crear un segundo HEVA.
+
+## Seguimiento complementario · auditoría Vercel del 6 de diciembre de 2026
+
+- **CI:** el check de GitHub Actions `test` para el commit `9b29407023f5449f035aa9cffc04103f2fab778b` terminó en `success`. El estado de despliegue Vercel del mismo commit también terminó en `success`.
+- **Errores de ejecución:** Vercel no reportó grupos de errores de runtime en los últimos siete días; la consulta específica de `/api/review` y `/api/generate` tampoco reportó errores agrupados. Esto no sustituye una solicitud real ni descarta errores no capturados por el agrupador.
+- **Variables IA:** el inventario de Vercel muestra `GEMINI_API_KEY` y `GROQ_API_KEY` asignadas a Preview y Production. Se inspeccionaron solo nombres, alcance y metadatos; no se descifraron valores. La presencia no demuestra que las claves sean válidas, que tengan cuota disponible o que una llamada responda. La prueba de revisión debe comprobar dos proveedores independientes cuando ambos estén disponibles.
+- **Variables Supabase:** `HEVA_PREVIEW_SUPABASE_URL` y `HEVA_PREVIEW_SUPABASE_PUBLISHABLE_KEY` están limitadas a la rama `fix/heva-consolidacion-integral`; no están asignadas a `feat/agentes-educativos`. `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` aparecen como variables sensibles de Production. No se descifraron ni se modificaron secretos. Por ello, no se puede asumir que el Preview de la PR tenga la conexión Supabase de prueba.
+- **Pruebas de acceso:** existe `tests/ai-access.test.cjs`, que cubre ausencia de sesión, perfiles no autorizados, sesiones anónimas, cuota individual, cuota compartida y errores del RPC mediante respuestas simuladas. Son pruebas unitarias de la lógica; no acreditan que las tablas, perfiles, RPC o sesiones reales de este proyecto estén operativos.
+
+### Siguiente prueba real, sin compartir credenciales
+
+1. Abrir el [Preview de la PR #119](https://heva-online-7qmmxih6y-fcadizvillarroel-5814-fcadizvillarroel-5814.vercel.app) y generar un material breve con el proveedor que seleccione HEVA.
+2. En el mismo material, ejecutar la revisión independiente y comprobar que el revisor sea otro proveedor. Si devuelve `REVIEW_NO_INDEPENDENT_PROVIDER`, no forzar ni repetir llamadas: falta un proveedor distinto disponible o configurado.
+3. Guardar el material revisado y exportar Word y PowerPoint; inspeccionar ambos archivos completos, no solo que la descarga se produzca.
+4. Registrar el código HTTP, el proveedor/modelo devuelto y los errores funcionales, sin copiar tokens, cookies ni claves en GitHub.
+
+Hasta completar esa prueba, Supabase y la revisión IA real siguen **sin certificación operativa**. No activar flags de autenticación/cuota, no fusionar la PR ni promover a producción solo por tener CI y Preview en READY.
