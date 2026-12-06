@@ -68,7 +68,7 @@ No fusionar la PR #119 ni promoverla a producción hasta completar: (1) una soli
 
 ### Siguiente prueba real, sin compartir credenciales
 
-1. Abrir el [Preview de la PR #119](https://heva-online-7qmmxih6y-fcadizvillarroel-5814-fcadizvillarroel-5814.vercel.app) y generar un material breve con el proveedor que seleccione HEVA.
+1. Abrir el [Preview de la PR #119](https://heva-online-7qmmxih6y-fcadizvillarroel-5814.vercel.app) y generar un material breve con el proveedor que seleccione HEVA.
 2. En el mismo material, ejecutar la revisión independiente y comprobar que el revisor sea otro proveedor. Si devuelve `REVIEW_NO_INDEPENDENT_PROVIDER`, no forzar ni repetir llamadas: falta un proveedor distinto disponible o configurado.
 3. Guardar el material revisado y exportar Word y PowerPoint; inspeccionar ambos archivos completos, no solo que la descarga se produzca.
 4. Registrar el código HTTP, el proveedor/modelo devuelto y los errores funcionales, sin copiar tokens, cookies ni claves en GitHub.
