@@ -7,6 +7,7 @@ const P=require('../heva-pedagogy.js');
 const H=require('../heva-core.js');
 const Assessment=require('../heva-assessment.js');
 const CurricularRegistry=require('../lib/oa-documentary-register.cjs');
+const PermanentQuality=require('../lib/permanent-quality-standard.cjs');
 module.exports=async function(req,res){
  require('./_cors.cjs').applyCors(req,res,{methods:'POST,OPTIONS',headers:'Content-Type, Authorization'});
 
@@ -73,6 +74,7 @@ module.exports=async function(req,res){
   const evidence=Sources.validateEvidence(corrected.respaldoDocumental,fuentesDocumentales);corrected.respaldoDocumental=evidence.valid;corrected.incidenciasDocumentales=evidence.invalid;corrected=Skills.prepare(corrected,plan,fuentesDocumentales,evidence);
   corrected.auditoriaExperimental=require('../experimental/quality-audit.cjs').inspect(corrected,plan);
   corrected.auditoriaDisciplinar=require('../experimental/subject-audit.cjs').inspectAll(corrected,plan);
+  corrected.controlCalidadPermanente=PermanentQuality.build(corrected);
   if(material.autoriaBloques)corrected.autoriaBloques=material.autoriaBloques;
   corrected.edicionesIA=result.local?(material.edicionesIA||[]):[...(material.edicionesIA||[]),{seccion:'INTEGRAL',modo:'CORRECCION_REVISION',proveedor:result.provider,modelo:result.model,fecha:new Date().toISOString()}];
   if(!result.local&&material.autoriaIA?.proveedor!==result.provider)corrected.edicionesIA.unshift({seccion:'AUTORIA_PREVIA',proveedor:material.autoriaIA.proveedor,modelo:material.autoriaIA.modelo,fecha:material.autoriaIA.fecha});
