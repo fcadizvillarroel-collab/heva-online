@@ -24,3 +24,20 @@ test('una edición invalida la aprobación y conserva el historial de advertenci
  assert.equal(material.controlCalidadPermanente.estado,'desactualizada_por_edicion');
  assert.equal(material.controlCalidadPermanente.aprobacionDocente.estado,'pendiente');
 });
+
+test('detecta desalineación entre objetivo oral y evidencia predominantemente escrita',()=>{
+ const material={objetivo:'Expresarse oralmente con fluidez, claridad y coherencia',actividades:['Redacta un análisis escrito','Elabora una respuesta escrita','Redacta una intervención','Responde por escrito']};
+ const findings=Standard.inspectAssessment(material);
+ assert.ok(findings.some(x=>x.code==='OBJETIVO_ORAL_EVIDENCIA_ESCRITA'));
+});
+test('alerta sobre clasificación impuesta del registro en situaciones institucionales',()=>{
+ const material={consigna:'Explique por qué la intervención en la junta de vecinos corresponde a un registro informal'};
+ assert.ok(Standard.inspectAssessment(material).some(x=>x.code==='CLASIFICACION_REGISTRO_REVISAR_CONTEXTO'));
+});
+test('detecta redundancia potencial entre casos sin bloquear automáticamente',()=>{
+ const material={casos:['Caso 3: dos estudiantes solicitan herramientas en el taller y deben organizar la entrega de herramientas','Caso 4: dos estudiantes solicitan herramientas en el taller y deben organizar la entrega de herramientas']};
+ const findings=Standard.inspectAssessment(material);
+ assert.ok(findings.some(x=>x.code==='CASOS_POTENCIALMENTE_REDUNDANTES'));
+ const record=Standard.build(material);
+ assert.deepEqual(record.bloqueosAutomaticos,[]);
+});
