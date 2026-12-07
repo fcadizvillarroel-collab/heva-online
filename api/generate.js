@@ -19,6 +19,7 @@ const Inclusive = require('../heva-inclusive-supports.cjs');
 const DidacticResources=require('../lib/didactic-resource-contract.cjs');
 const International=require('../lib/international-didactic-bridge.cjs');
 const PermanentQuality=require('../lib/permanent-quality-standard.cjs');
+const Workflow=require('../lib/workflow-heva-v2.cjs');
 // api/generate.js — Motor Multi-IA Suite: ChatGPT / Gemini con Prosa Andragógica y RAG
 
 module.exports = async function handler(req, res) {
@@ -214,7 +215,8 @@ Responde ÚNICAMENTE en JSON:
     const planUsoFuentes=OAPedagogy.build(plan,matrizOA);
     const referenciasMetalmecanica=TPInternational.bibliography(plan);
     const presentationGuidance=tipoMaterial==='PRESENTACION'?'\nMODO PRESENTACIÓN: genera 14 a 24 diapositivas completas en una respuesta JSON. Incluye objetivos, explicación progresiva, ejemplo modelado, actividades de aplicación y cierre. Cada diapositiva requiere título, función, contenido desarrollado y notas docentes. Crea una trazabilidadEstrategia con una referencia DIAPO-1, DIAPO-2, etc. para CADA diapositiva real, con habilidad, evidencia observable y criterio específicos. Incluye además las referencias de otras tareas reales si existen; no inventes referencias ni agregues preguntas por encima de las cantidades solicitadas. REGLA DE COHERENCIA DISCIPLINAR: desarrolla exclusivamente la asignatura, el tema y el objetivo seleccionados. No mezcles Matemática y Lenguaje ni otras asignaturas salvo que el docente solicite explícitamente una integración interdisciplinaria. AUTOSUFICIENCIA: toda actividad que mencione un segundo texto, fuente, noticia, tabla, gráfico, caso o párrafo debe incluir el estímulo completo en la misma diapositiva o en otra diapositiva identificada; nunca remitas a un material inexistente. Evita fuentes inventadas o nombres de empresas ficticias presentadas como reales; etiqueta ejemplos simulados. Diseña diapositivas con 2-4 ideas explicadas y ejemplos específicos, no instrucciones genéricas de relleno. Las notas docentes deben desarrollar lo que no cabe visualmente.':'';
-    const promptRedactor = Pedagogy.prompt(plan)+DeepMaterials.guidance(plan)+Didactics.prompt(plan)+Inclusive.prompt(plan)+DidacticResources.prompt(plan)+International.prompt(plan)+LabBridge.promptMany(estrategiasLab,tipoMaterial)+presentationGuidance+Sources.evidencePrompt(fuentesDocumentales)+Textbooks.instruction(librosRegulares)+OATextbookMatrix.instruction(matrizOA)+OAPedagogy.instructions(planUsoFuentes)+TPInternational.prompt(referenciasMetalmecanica);
+    const workflowPlan=Workflow.build(plan);
+    const promptRedactor = Pedagogy.prompt(plan)+Workflow.prompt(workflowPlan)+DeepMaterials.guidance(plan)+Didactics.prompt(plan)+Inclusive.prompt(plan)+DidacticResources.prompt(plan)+International.prompt(plan)+LabBridge.promptMany(estrategiasLab,tipoMaterial)+presentationGuidance+Sources.evidencePrompt(fuentesDocumentales)+Textbooks.instruction(librosRegulares)+OATextbookMatrix.instruction(matrizOA)+OAPedagogy.instructions(planUsoFuentes)+TPInternational.prompt(referenciasMetalmecanica);
     // Keep the first, complete curricular/documentary request intact. For a
     // simple source-free task Groq may retry HTTP 413 once with the same OA,
     // exact counts and a compact JSON contract. Never truncate attachments,
@@ -329,6 +331,7 @@ Responde ÚNICAMENTE en JSON:
     }
     material.apoyosInclusivosSolicitados=Inclusive.selected(apoyosInclusivos);
     material.referenciasDidacticasComplementarias=International.references(plan);
+    material.workflowHEVA=Workflow.attach(material,workflowPlan);
     material.controlCalidadPermanente=PermanentQuality.build(material);
     return res.status(200).json({exito:true,material,revision:{
       alcance:'Estructura, cantidades y trazabilidad; revisión pedagógica docente pendiente',
