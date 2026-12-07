@@ -18,6 +18,7 @@ const LabMaterialView = require('../experimental/material-view.js');
 const Inclusive = require('../heva-inclusive-supports.cjs');
 const DidacticResources=require('../lib/didactic-resource-contract.cjs');
 const International=require('../lib/international-didactic-bridge.cjs');
+const PermanentQuality=require('../lib/permanent-quality-standard.cjs');
 // api/generate.js — Motor Multi-IA Suite: ChatGPT / Gemini con Prosa Andragógica y RAG
 
 module.exports = async function handler(req, res) {
@@ -328,6 +329,7 @@ Responde ÚNICAMENTE en JSON:
     }
     material.apoyosInclusivosSolicitados=Inclusive.selected(apoyosInclusivos);
     material.referenciasDidacticasComplementarias=International.references(plan);
+    material.controlCalidadPermanente=PermanentQuality.build(material);
     return res.status(200).json({exito:true,material,revision:{
       alcance:'Estructura, cantidades y trazabilidad; revisión pedagógica docente pendiente',
       tipo:tipoMaterial,estrategia:metadata.estrategiaDidactica,
