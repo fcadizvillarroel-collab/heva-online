@@ -21,17 +21,23 @@
 | fuentes | fuentes_trazabilidad | Mantener citas y procedencia verificables. |
 | documento_y_exportacion | calidad_documental_exportacion | Añadir inspección real de archivos exportados. |
 
-## Brechas por implementar
-1. Migración compatible de 9 a 13 dimensiones, preservando lectores de registros antiguos.
-2. Esquema versionado para hallazgos con ubicación, evidencia, severidad, corrección y revalidación.
-3. Controles específicos para progresión cognitiva y transferencia.
-4. Controles específicos para retroalimentación y recuperación.
-5. Auditoría adversarial con clasificación de heurística vs error corroborado.
-6. Comparación de rúbricas, pautas, claves, puntajes y tiempos.
-7. Verificación de DOCX/PPTX/PDF exportados mediante apertura e inspección.
-8. Pruebas de contrato para el JSON del estándar y adaptadores.
-9. Pruebas con materiales reales; diferenciar simulaciones de llamadas reales a Gemini/Groq.
-10. Documentar adopción de instrucciones por AI Studio y protocolo de ChatGPT; no hay sincronización automática entre productos.
+## Estado de implementación en esta rama
+- El motor `lib/permanent-quality-standard.cjs` se actualizó a versión 2 con 13 dimensiones.
+- Se añadió `migrateRecord` para mapear registros históricos de versión 1 a 13 dimensiones sin asignar aprobación automática.
+- `isCurrent` reconoce registros versión 1 y 2 si la huella del contenido sigue coincidiendo; cualquier edición real sigue invalidando la revisión.
+- Se actualizó `tests/permanent-quality-standard.test.cjs` con pruebas de 13 dimensiones, compatibilidad histórica, migración y detección de hallazgos.
+- El workflow de regresión de GitHub Actions se inició para el commit de pruebas; su resultado debe comprobarse antes de declarar CI verde.
+
+## Brechas restantes
+1. Esquema versionado para hallazgos con ubicación, evidencia, severidad, corrección y revalidación.
+2. Controles específicos y observables para progresión cognitiva y transferencia.
+3. Controles específicos para retroalimentación y recuperación.
+4. Auditoría adversarial con clasificación robusta de heurística vs error corroborado.
+5. Comparación de rúbricas, pautas, claves, puntajes y tiempos.
+6. Verificación real de DOCX/PPTX/PDF exportados mediante apertura e inspección.
+7. Pruebas de contrato para el JSON del estándar y adaptadores.
+8. Pruebas con materiales reales; diferenciar simulaciones de llamadas reales a Gemini/Groq.
+9. Documentar adopción de instrucciones por AI Studio y protocolo de ChatGPT; no hay sincronización automática entre productos.
 
 ## Orden seguro de implementación
 A. Aprobar estándar y esquema versionado.  
