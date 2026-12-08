@@ -116,7 +116,9 @@ test('el validador exige estado, origen y bandera de revalidación explícitos',
  assert.equal(result.valid,false);
  assert.ok(result.errors.includes('state_obligatorio'));
  assert.ok(result.errors.includes('origin_obligatorio'));
- assert.ok(result.errors.includes('recheck_required_booleano'));
+ assert.ok(result.errors.includes('recheck_required_obligatorio'));
+ const invalidType=Standard.validateFinding({id:'F2',dimension:'evaluacion_validez',location:'rúbrica',evidence:'texto',description:'hallazgo',consequence:'impacto',severity:'medio',suggested_correction:'revisar',state:'requiere_revision_docente',origin:'heuristic',recheck_required:'sí'});
+ assert.ok(invalidType.errors.includes('recheck_required_booleano'));
 });
 
 test('rechaza dimensiones y estados fuera del contrato de hallazgos',()=>{
