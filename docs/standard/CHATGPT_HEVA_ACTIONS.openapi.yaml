@@ -1,0 +1,84 @@
+openapi: 3.1.0
+info:
+  title: HEVA Coordination API
+  version: 1.0.0
+  description: Read the current HEVA quality standard and hand an independent ChatGPT review back to HEVA. The receiving HEVA client must persist the returned material.
+servers:
+  - url: https://heva-online.vercel.app/api/coordination
+paths:
+  /standard:
+    get:
+      operationId: getHevaStandard
+      summary: Read the current versioned HEVA standard
+      responses:
+        '200':
+          description: Standard manifest
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  standard_id: { type: string }
+                  version: { type: string }
+                  dimensions: { type: array, items: { type: object } }
+                  states: { type: array, items: { type: string } }
+  /independent-review:
+    post:
+      operationId: submitIndependentReview
+      summary: Attach an external review to a HEVA material
+      security:
+        - HEVABearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [material, review]
+              properties:
+                material: { type: object }
+                review:
+                  type: object
+                  required: [criterios, hallazgos]
+                  properties:
+                    integridadInforme: { type: string, enum: [completa, parcial] }
+                    modelo: { type: string }
+                    criterios:
+                      type: array
+                      minItems: 8
+                      maxItems: 8
+                      items:
+                        type: object
+                        required: [id, estado, fundamento]
+                        properties:
+                          id: { type: string, enum: [alineacion, rigor, habilidades, andragogia, accesibilidad, estrategia, evaluacion, fuentes] }
+                          estado: { type: string, enum: [cumple, requiere_ajuste, no_verificable] }
+                          fundamento: { type: string }
+                    hallazgos:
+                      type: array
+                      maxItems: 80
+                      items:
+                        type: object
+                        required: [id, dimension, location, evidence, description, consequence, severity, suggested_correction, state, origin, recheck_required]
+                        properties:
+                          id: { type: string }
+                          dimension: { type: string }
+                          location: { type: string }
+                          evidence: { type: string }
+                          description: { type: string }
+                          consequence: { type: string }
+                          severity: { type: string, enum: [critico, alto, medio, bajo] }
+                          suggested_correction: { type: string }
+                          state: { type: string, enum: [pendiente_verificacion, requiere_revision_docente, corroborado, descartado] }
+                          origin: { type: string, enum: [heuristic, corroborated] }
+                          recheck_required: { type: boolean }
+      responses:
+        '200': { description: Material with external review attached; HEVA client must persist it }
+        '400': { description: Invalid material or review contract }
+        '401': { description: Missing or invalid integration token }
+components:
+  securitySchemes:
+    HEVABearer:
+      type: http
+      scheme: bearer
+      description: Configure the same secret as HEVA_CHATGPT_ACTION_TOKEN in Vercel and as the GPT Action API key. Use a randomly generated secret of at least 32 characters.
