@@ -105,6 +105,11 @@ test('normaliza hallazgos con esquema común y conserva que una heurística no e
  assert.equal(Standard.validateFinding({...finding,dimension:'progresion_cognitiva',severity:'medio'}).valid,true);
 });
 
+test('el validador no rellena silenciosamente campos obligatorios ausentes',()=>{
+ const result=Standard.validateFinding({dimension:'evaluacion_validez',evidence:'fragmento',description:'hallazgo',severity:'medio',state:'requiere_revision_docente',origin:'heuristic',recheck_required:true});
+ for(const key of ['id','location','consequence','suggested_correction'])assert.ok(result.errors.includes(key+'_obligatorio'));
+ assert.equal(result.valid,false);
+});
 test('el validador exige estado, origen y bandera de revalidación explícitos',()=>{
  const base={id:'F1',dimension:'evaluacion_validez',location:'rúbrica',evidence:'texto',description:'hallazgo',consequence:'impacto',severity:'medio',suggested_correction:'revisar'};
  const result=Standard.validateFinding(base);
