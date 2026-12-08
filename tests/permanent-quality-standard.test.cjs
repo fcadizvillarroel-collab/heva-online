@@ -105,6 +105,15 @@ test('normaliza hallazgos con esquema común y conserva que una heurística no e
  assert.equal(Standard.validateFinding({...finding,dimension:'progresion_cognitiva',severity:'medio'}).valid,true);
 });
 
+test('el validador exige estado, origen y bandera de revalidación explícitos',()=>{
+ const base={id:'F1',dimension:'evaluacion_validez',location:'rúbrica',evidence:'texto',description:'hallazgo',consequence:'impacto',severity:'medio',suggested_correction:'revisar'};
+ const result=Standard.validateFinding(base);
+ assert.equal(result.valid,false);
+ assert.ok(result.errors.includes('state_obligatorio'));
+ assert.ok(result.errors.includes('origin_obligatorio'));
+ assert.ok(result.errors.includes('recheck_required_booleano'));
+});
+
 test('rechaza dimensiones y estados fuera del contrato de hallazgos',()=>{
  const result=Standard.validateFinding({id:'X',dimension:'inventada',location:'página 1',evidence:'texto',description:'descripción',consequence:'consecuencia',severity:'urgente',suggested_correction:'revisar',state:'aprobado'});
  assert.equal(result.valid,false);
