@@ -31,7 +31,7 @@
 - GitHub Actions workflow #940 pasó para el commit `9081c368abbff32c09bccf452de8708bfbfd45b7`. Ese resultado no cubre los cambios de puntaje de esta iteración; debe ejecutarse el nuevo workflow antes de declarar la validación actual completa.
 
 ## Brechas restantes
-1. Ejecutar la suite unitaria completa `npm test` y corregir fallos.
+1. Mantener la suite unitaria completa `npm test` como control obligatorio en cada cambio.
 2. Verificar contrato y compatibilidad de registros reales almacenados; la migración implementada aún no se ha ejecutado contra Supabase.
 3. Completar comparaciones de rúbricas, claves de respuesta, cantidades, tiempos y objetivo con validadores específicos por tipo de material.
 4. Inspeccionar archivos DOCX/PPTX/PDF reales: apertura, estructura, paginación, imágenes, fuentes y legibilidad.
