@@ -27,5 +27,5 @@ module.exports=async function handler(req,res){
  const controlCalidadPermanente=Quality.attachIndependentReview(material,normalized,{proveedor:'chatgpt_external',modelo:String(review.modelo||'ChatGPT Action'),fecha:normalized.fecha});
  controlCalidadPermanente.revisionIndependiente.hallazgosEstructurados=review.hallazgos;
  const result={...material,controlCalidadPermanente,revisionExternaHEVA:normalized};
- return res.status(200).json({exito:true,material:result,controlCalidadPermanente,requierePersistenciaEnHEVA:true,aprobacionDocente:'pendiente'});
+ return res.status(200).json({exito:true,material:result,controlCalidadPermanente,requiereImportacionEnHEVA:true,persistenciaRemota:'no_realizada',aprobacionDocente:'pendiente'});
 };
