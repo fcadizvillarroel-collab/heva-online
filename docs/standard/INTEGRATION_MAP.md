@@ -5,7 +5,7 @@
 - La implementación existente declara 9 dimensiones y estado `revision_docente_pendiente`; su huella invalida revisión cuando cambia el material.
 - `api/generate.js` y `api/review.js` importan el módulo permanente.
 - La PR #119 contiene trabajo previo y pruebas de regresión; esta rama se creó desde `feat/agentes-educativos`.
-- La integración de este paquete es documentación/configuración; todavía no amplía por sí sola los controles ejecutables del motor.
+- Esta rama ya contiene cambios ejecutables en el motor de calidad, pruebas, CI y panel visual; su despliegue sigue pendiente.
 
 ## Correspondencia de las 9 dimensiones existentes con las 13 del estándar
 
@@ -52,4 +52,4 @@ H. Solicitar revisión docente.
 I. Solo con autorización explícita, planificar merge y despliegue.
 
 ## Límites de este cambio
-No se modifican código de ejecución, base Supabase, secretos, cuotas, permisos, catálogo de OA ni entorno de producción. Los documentos describen la arquitectura objetivo y la brecha actual; no declaran integración terminada.
+Se modifican código de ejecución, pruebas, documentación y CI dentro de esta rama. No se modifican base Supabase, secretos, cuotas, permisos, catálogo de OA ni entorno de producción. La integración está implementada parcialmente y sigue pendiente la validación de flujos reales, archivos exportados y materiales EPJA.
