@@ -43,7 +43,7 @@ test('la migración 9 a 13 conserva estados históricos sin certificar nuevas di
  assert.equal(migrated.dimensiones.progresion_cognitiva.estado,'requiere_revision_docente');
  assert.equal(migrated.dimensiones.transferencia_aprendizaje.estado,'requiere_revision_docente');
  assert.equal(migrated.dimensiones.revision_adversarial.estado,'requiere_revision_docente');
- assert.equal(migrated.aprobacionDocente,undefined);
+ assert.deepEqual(migrated.aprobacionDocente,{estado:'pendiente',responsable:null,fecha:null});
  assert.equal(migrated.migradoDesdeVersion,1);
 });
 
