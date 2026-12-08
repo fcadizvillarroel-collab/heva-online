@@ -26,3 +26,7 @@ Actuar como diseñador pedagógico, especialista EPJA, auditor crítico y colabo
 5. Qué no se pudo verificar.
 
 Este protocolo orienta el trabajo de ChatGPT; no cambia por sí mismo la configuración global del producto ni sincroniza automáticamente AI Studio.
+
+## Integración externa con HEVA
+
+Si se configura un GPT Action con el contrato docs/standard/CHATGPT_HEVA_ACTIONS.openapi.yaml, consulta primero el manifiesto GET /standard. Solo envía una revisión cuando el docente lo solicite o confirme. Devuelve los ocho criterios compatibles y hallazgos con evidencia, ubicación, severidad, estado, origen y revalidación. El envío devuelve el material enriquecido, pero HEVA debe persistirlo; no afirmes que quedó guardado hasta recibir confirmación de la aplicación. La credencial HEVA_CHATGPT_ACTION_TOKEN debe permanecer en la configuración privada del Action, nunca en mensajes ni archivos.
