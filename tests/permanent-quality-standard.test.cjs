@@ -47,6 +47,29 @@ test('la migración 9 a 13 conserva estados históricos sin certificar nuevas di
  assert.equal(migrated.migradoDesdeVersion,1);
 });
 
+test('la migración nunca traslada aprobación histórica a dimensiones nuevas',()=>{
+ const legacy={version:1,estado:'aprobado',aprobacionDocente:{estado:'aprobado',responsable:'docente',fecha:'2025-01-01'},dimensiones:{
+  alineacion_curricular:{estado:'conforme',observacion:'OA revisado'},
+  rigor_disciplinar:{estado:'conforme'},
+  habilidades:{estado:'conforme'},
+  andragogia:{estado:'conforme'},
+  accesibilidad:{estado:'conforme'},
+  estrategia_didactica:{estado:'conforme'},
+  evaluacion:{estado:'conforme'},
+  fuentes:{estado:'conforme'},
+  documento_y_exportacion:{estado:'conforme'}
+ }};
+ const migrated=Standard.migrateRecord(legacy);
+ assert.equal(migrated.estado,'revision_docente_pendiente');
+ assert.deepEqual(migrated.aprobacionDocente,{estado:'pendiente',responsable:null,fecha:null});
+ assert.equal(migrated.dimensiones.alineacion_curricular.estado,'conforme');
+ assert.equal(migrated.dimensiones.rigor_disciplinar.estado,'conforme');
+ assert.equal(migrated.dimensiones.progresion_cognitiva.estado,'requiere_revision_docente');
+ assert.equal(migrated.dimensiones.transferencia_aprendizaje.estado,'requiere_revision_docente');
+ assert.equal(migrated.dimensiones.consistencia_componentes.estado,'requiere_revision_docente');
+ assert.equal(migrated.dimensiones.retroalimentacion_recuperacion.estado,'requiere_revision_docente');
+});
+
 test('la migración rechaza registros desconocidos o incompletos',()=>{
  assert.equal(Standard.migrateRecord({version:3,dimensiones:{}}),null);
  assert.equal(Standard.migrateRecord({version:1}),null);
