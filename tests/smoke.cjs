@@ -96,6 +96,7 @@ assert.deepEqual(standardConfig.dimensions.map(x=>x.id),permanent.DIMENSIONS,'JS
 assert.deepEqual(standardConfig.finding_schema.state_enum,['pendiente_verificacion','requiere_revision_docente','corroborado','descartado']);
 assert.deepEqual(standardConfig.finding_schema.origin_enum,['heuristic','corroborated']);
 assert(standardConfig.finding_schema.required.includes('recheck_required'));
+assert(standardConfig.finding_schema.required.includes('origin'));
 
 const migratedLegacy=permanent.migrateRecord({version:1,estado:'aprobado',aprobacionDocente:{estado:'aprobado'},dimensiones:{alineacion_curricular:{estado:'conforme'},habilidades:{estado:'conforme'},evaluacion:{estado:'conforme'}}});
 assert.equal(migratedLegacy.estado,'revision_docente_pendiente');
