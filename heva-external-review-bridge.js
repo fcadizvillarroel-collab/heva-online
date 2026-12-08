@@ -11,7 +11,7 @@ function safeMaterial(m){
 function init(){
  const host=$('heva-review-result');
  if(!host||$('heva-external-review-bridge'))return;
- const panel=document.createElement('section');panel.id='heva-external-review-bridge';panel.className='review-card';panel.innerHTML='<h3>Intercambio externo con ChatGPT</h3><p>Exporta el material actual para revisarlo en ChatGPT con el estándar HEVA. Después pega aquí la respuesta JSON completa del Action para incorporar la revisión al historial local de HEVA.</p><div class="review-actions"><button id="heva-export-chatgpt" type="button">Exportar material para ChatGPT</button><button id="heva-import-chatgpt" class="secondary" type="button">Importar revisión recibida</button></div><label for="heva-chatgpt-response"><b>Respuesta JSON de ChatGPT</b></label><textarea id="heva-chatgpt-response" rows="7" style="width:100%;padding:10px;border:1px solid #c9b8aa;border-radius:8px;font:12px monospace" placeholder="Pega aquí el JSON devuelto por submitIndependentReview, incluyendo el objeto material…"></textarea><p id="heva-external-bridge-status" role="status" aria-live="polite">La transferencia requiere acción explícita del docente; no se sincroniza en segundo plano.</p>';
+ const panel=document.createElement('section');panel.id='heva-external-review-bridge';panel.className='review-card';panel.innerHTML='<h3>Intercambio externo con ChatGPT</h3><p>Exporta el material actual para revisarlo en ChatGPT con el estándar HEVA. Después pega aquí la respuesta JSON completa del Action para incorporar la revisión al historial local de HEVA.</p><div class="review-actions"><button id="heva-export-chatgpt" type="button">Exportar material para ChatGPT</button><button id="heva-import-chatgpt" class="secondary" type="button">Importar revisión recibida</button></div><label for="heva-chatgpt-response"><b>Respuesta JSON de ChatGPT</b></label><textarea id="heva-chatgpt-response" rows="7" style="width:100%;padding:10px;border:1px solid #c9b8aa;border-radius:8px;font:12px monospace" placeholder="Pega aquí el JSON devuelto por submitIndependentReview, incluyendo el objeto material…"></textarea><p id="heva-external-bridge-status" role="status" aria-live="polite">La transferencia requiere acción explícita del docente; la importación local no implica sincronización remota.</p>';
  host.append(panel);
  $('heva-export-chatgpt').addEventListener('click',()=>{
   try{
@@ -28,7 +28,7 @@ function init(){
    const raw=$('heva-chatgpt-response').value.trim();
    if(!raw||raw.length>MAX)throw Error('Pega una respuesta JSON completa de hasta 190 KB.');
    const data=JSON.parse(raw),m=data.material;
-   if(data.exito!==true||data.aprobacionDocente!=='pendiente'||data.requierePersistenciaEnHEVA!==true)throw Error('La respuesta no corresponde al contrato de revisión externa HEVA.');
+   if(data.exito!==true||data.aprobacionDocente!=='pendiente'||data.requiereImportacionEnHEVA!==true)throw Error('La respuesta no corresponde al contrato de revisión externa HEVA.');
    if(!safeMaterial(m)||m.revisionExternaHEVA?.proveedor!=='chatgpt_external'||m.controlCalidadPermanente?.revisionIndependiente?.proveedor!=='chatgpt_external')throw Error('No se encontró una revisión ChatGPT válida o la procedencia del material no coincide.');
    if(m.controlCalidadPermanente.aprobacionDocente?.estado!=='pendiente')throw Error('La revisión no puede aprobar automáticamente el material.');
    if(!window.HEVAReviewBridge?.applyMaterial)throw Error('El puente de guardado local HEVA no está disponible.');
