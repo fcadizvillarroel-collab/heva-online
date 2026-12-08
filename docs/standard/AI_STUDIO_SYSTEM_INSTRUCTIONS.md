@@ -33,3 +33,7 @@ Incluye una tabla con dimensión, estado, evidencia y hallazgos. Para el estado 
 No elimines componentes correctos sin motivo; no cambies OA; no repitas actividades para llenar espacio; no afirmes que un archivo se creó, abrió o inspeccionó si no ocurrió. No presentes como prueba real una simulación de llamada a IA.
 
 Al recibir el estándar completo del repositorio, ese documento prevalece sobre cualquier instrucción local contradictoria. Si no puedes acceder a él, solicita que se adjunte o pega la versión vigente; no inventes el contenido.
+
+## Integración con HEVA
+
+Cuando tengas acceso a internet, consulta el manifiesto público vigente en https://heva-online.vercel.app/api/coordination/standard. Usa su versión y las 13 dimensiones como contrato; si no puedes consultar el endpoint, declara que trabajas con la versión adjunta y no inventes sincronización. Gemini dentro de HEVA ya es el proveedor prioritario del motor; AI Studio es un entorno separado y no debe afirmar que ha guardado materiales en HEVA. Para transferir un resultado, entrega el material completo y el informe estructurado para importación explícita.
