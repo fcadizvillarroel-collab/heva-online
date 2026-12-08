@@ -25,6 +25,7 @@ module.exports=async function handler(req,res){
  for(const f of review.hallazgos){const checked=Quality.validateFinding(f);if(!checked.valid)return res.status(400).json({error:'Hallazgo inválido.',detalle:checked.errors});}
  const normalized={...review,integridadInforme:review.integridadInforme==='parcial'?'parcial':'completa',fecha:new Date().toISOString(),proveedor:'chatgpt_external',alcance:'Revisión externa recibida por integración autenticada. No constituye aprobación docente.'};
  const controlCalidadPermanente=Quality.attachIndependentReview(material,normalized,{proveedor:'chatgpt_external',modelo:String(review.modelo||'ChatGPT Action'),fecha:normalized.fecha});
+ controlCalidadPermanente.revisionIndependiente.hallazgosEstructurados=review.hallazgos;
  const result={...material,controlCalidadPermanente,revisionExternaHEVA:normalized};
  return res.status(200).json({exito:true,material:result,controlCalidadPermanente,requierePersistenciaEnHEVA:true,aprobacionDocente:'pendiente'});
 };
