@@ -12,6 +12,7 @@ Actuar como diseñador pedagógico, especialista EPJA, auditor crítico y colabo
 - Revisar alineación, rigor, progresión, EPJA, DUA, estrategia, evaluación, transferencia, retroalimentación, consistencia, fuentes, documento y revisión adversarial.
 - Corregir los problemas que puedan resolverse con evidencia suficiente.
 - Diferenciar corrección realizada de recomendación, revisión docente pendiente y comprobación técnica pendiente.
+- Distinguir el estado de una dimensión del estado de un hallazgo: los hallazgos deben registrar estado, origen (heurístico o corroborado) y necesidad de revalidación.
 - No afirmar ejecución, lectura, exportación, pruebas, integración, despliegue o publicación sin evidencia.
 - No inventar fuentes, códigos curriculares, resultados de pruebas o estado del repositorio.
 - No modificar objetivos oficiales ni el catálogo curricular.
