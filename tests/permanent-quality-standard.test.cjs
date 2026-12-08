@@ -70,3 +70,46 @@ test('detecta redundancia potencial entre casos sin bloquear automáticamente',(
  const record=Standard.build(material);
  assert.deepEqual(record.bloqueosAutomaticos,[]);
 });
+
+
+test('normaliza hallazgos con esquema común y conserva que una heurística no es un error confirmado',()=>{
+ const finding=Standard.normalizeFinding({code:'TEST',dimension:'progresion_cognitiva',severity:'media',detail:'Falta una señal textual'});
+ assert.equal(finding.id,'TEST');
+ assert.equal(finding.severity,'medio');
+ assert.equal(finding.origin,'heuristic');
+ assert.equal(finding.state,'requiere_revision_docente');
+ assert.equal(finding.recheck_required,true);
+ assert.equal(Standard.validateFinding({...finding,dimension:'progresion_cognitiva',severity:'medio'}).valid,true);
+});
+
+test('rechaza dimensiones y estados fuera del contrato de hallazgos',()=>{
+ const result=Standard.validateFinding({id:'X',dimension:'inventada',location:'página 1',evidence:'texto',description:'descripción',consequence:'consecuencia',severity:'urgente',suggested_correction:'revisar',state:'aprobado'});
+ assert.equal(result.valid,false);
+ assert.ok(result.errors.includes('dimension_no_admitida'));
+ assert.ok(result.errors.includes('severity_no_admitida'));
+ assert.ok(result.errors.includes('state_no_admitido'));
+});
+
+test('los controles de progresión, transferencia y recuperación son alertas consultivas',()=>{
+ const material={
+  objetivoAprendizaje:'Aplicar estrategias de comunicación en situaciones diversas.',
+  estructura:'Inicio, desarrollo y cierre.',
+  actividad1:'Actividad de análisis del ejemplo.',
+  actividad2:'Responde la consigna sobre el caso.',
+  actividad3:'Ejercicio de comparación.',
+  evaluacion:'Rúbrica de evaluación con puntaje total.'
+ };
+ const findings=Standard.inspectPedagogicalStructure(material);
+ assert.ok(findings.some(x=>x.code==='PROGRESION_COGNITIVA_INCOMPLETA'));
+ assert.ok(findings.some(x=>x.code==='TRANSFERENCIA_SIN_CONTEXTO_NUEVO'));
+ assert.ok(findings.some(x=>x.code==='RETROALIMENTACION_NO_IDENTIFICADA'));
+ const record=Standard.build(material);
+ assert.deepEqual(record.bloqueosAutomaticos,[]);
+ assert.ok(record.hallazgosEstructurados.length>=3);
+ assert.ok(record.hallazgosEstructurados.every(x=>x.origin==='heuristic'&&x.state==='requiere_revision_docente'));
+});
+
+test('no exige una secuencia rígida cuando el material no declara una clase estructurada',()=>{
+ const material={objetivoAprendizaje:'Reconocer señales de seguridad.',actividad:'Identifica las señales del taller.'};
+ assert.deepEqual(Standard.inspectPedagogicalStructure(material),[]);
+});
