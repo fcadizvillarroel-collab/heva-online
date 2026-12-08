@@ -90,6 +90,13 @@ for(const endpoint of ['api/generate.js','api/recover.js','api/review.js']){
 const permanent=require('../lib/permanent-quality-standard.cjs');
 assert.equal(permanent.VERSION,2);
 assert.equal(permanent.DIMENSIONS.length,13);
+
+const standardConfig=JSON.parse(fs.readFileSync(path.join(root,'config/heva-quality-standard.v1.json'),'utf8'));
+assert.deepEqual(standardConfig.dimensions.map(x=>x.id),permanent.DIMENSIONS,'JSON and runtime dimensions must match exactly');
+assert.deepEqual(standardConfig.finding_schema.state_enum,['pendiente_verificacion','requiere_revision_docente','corroborado','descartado']);
+assert.deepEqual(standardConfig.finding_schema.origin_enum,['heuristic','corroborated']);
+assert(standardConfig.finding_schema.required.includes('recheck_required'));
+
 const migratedLegacy=permanent.migrateRecord({version:1,estado:'aprobado',aprobacionDocente:{estado:'aprobado'},dimensiones:{alineacion_curricular:{estado:'conforme'},habilidades:{estado:'conforme'},evaluacion:{estado:'conforme'}}});
 assert.equal(migratedLegacy.estado,'revision_docente_pendiente');
 assert.equal(migratedLegacy.aprobacionDocente.estado,'pendiente');
