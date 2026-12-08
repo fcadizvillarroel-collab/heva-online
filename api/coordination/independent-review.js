@@ -15,6 +15,8 @@ module.exports=async function handler(req,res){
  if(!authorized(req))return res.status(401).json({codigo:'COORDINATION_AUTH_REQUIRED',error:'Credencial de integración inválida o no configurada.'});
  const body=req.body||{},material=body.material,review=body.review;
  if(!material||typeof material!=='object'||Array.isArray(material)||JSON.stringify(material).length>180000)return res.status(400).json({error:'Material inválido o demasiado extenso.'});
+ const authors=[material.autoriaIA?.proveedor,...(Array.isArray(material.edicionesIA)?material.edicionesIA.map(x=>x?.proveedor):[])].filter(Boolean);
+ if(authors.includes('openai')||authors.includes('chatgpt_external'))return res.status(409).json({codigo:'REVIEW_NOT_INDEPENDENT',error:'La revisión externa no se considera independiente porque ChatGPT/OpenAI participó en la autoría o edición de este material.'});
  if(!review||typeof review!=='object'||!Array.isArray(review.criterios)||!Array.isArray(review.hallazgos)||review.criterios.length!==8)return res.status(400).json({error:'La revisión debe contener los ocho criterios del contrato HEVA.'});
  const ids=review.criterios.map(x=>x?.id);
  if(ids.some(id=>!criterionIds.has(id))||new Set(ids).size!==8)return res.status(400).json({error:'Los identificadores de los ocho criterios no cumplen el contrato.'});
