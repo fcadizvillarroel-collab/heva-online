@@ -136,6 +136,11 @@ for(const endpoint of ['api/generate.js','api/review.js']){
 assert.equal(typeof permanent.attachIndependentReview,'function','The permanent record must expose the independent-review bridge');
 const reviewEndpoint=fs.readFileSync(path.join(root,'api/review.js'),'utf8');
 assert(reviewEndpoint.includes('PermanentQuality.attachIndependentReview('),'The review endpoint must return the unified quality record');
+const workflow=fs.readFileSync(path.join(root,'.github/workflows/heva-regression.yml'),'utf8');
+assert(workflow.includes('scripts/audit_office_exports.py'),'CI must structurally inspect real Office exports');
+for(const artifact of ['docs/evidencias/heva-ppt-taller/taller-corregido.docx','docs/evidencias/heva-ppt-taller/taller-corregido.pptx']){
+ assert(fs.existsSync(path.join(root,artifact)),'Committed export fixture must exist: '+artifact);
+}
 const qualityUI=fs.readFileSync(path.join(root,'heva-quality-ui.js'),'utf8');
 for(const field of ['hallazgosEstructurados','dimension','severity','state','location','description','evidence','consequence','suggested_correction','origin','recheck_required']){
  assert(qualityUI.includes(field),'Quality UI must render structured finding field: '+field);
