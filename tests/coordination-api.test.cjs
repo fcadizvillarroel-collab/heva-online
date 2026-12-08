@@ -60,3 +60,17 @@ test('HEVA loads the explicit external-review bridge after its local review stud
  const script=fs.readFileSync(require('node:path').join(__dirname,'..','heva-external-review-bridge.js'),'utf8');
  for(const contract of ['HEVA_CHATGPT_REVIEW_REQUEST_v1','revisionExternaHEVA','controlCalidadPermanente','aprobacionDocente','HEVAReviewBridge.applyMaterial'])assert.ok(script.includes(contract));
 });
+
+test('coordination review endpoint rejects incomplete or mixed-provider block provenance',async()=>{
+ const handler=require('../api/coordination/independent-review.js');
+ const previous=process.env.HEVA_CHATGPT_ACTION_TOKEN;process.env.HEVA_CHATGPT_ACTION_TOKEN='test-token-with-at-least-thirty-two-characters';
+ const review={criterios:[],hallazgos:[]};
+ try{
+  for(const autoriaBloques of [{completa:false,proveedores:['gemini']},{completa:true,proveedores:['gemini','openai']} ]){
+   const res=response();
+   await handler({method:'POST',headers:{authorization:'Bearer test-token-with-at-least-thirty-two-characters'},body:{material:{versionPedagogica:3,autoriaIA:{proveedor:'gemini'},autoriaBloques},review}},res);
+   assert.equal(res.statusCode,409);
+   assert.equal(res.body.codigo,'REVIEW_NOT_INDEPENDENT');
+  }
+ }finally{if(previous===undefined)delete process.env.HEVA_CHATGPT_ACTION_TOKEN;else process.env.HEVA_CHATGPT_ACTION_TOKEN=previous;}
+});
