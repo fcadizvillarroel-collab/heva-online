@@ -133,9 +133,13 @@ for(const endpoint of ['api/generate.js','api/review.js']){
  assert(source.includes("require('../lib/permanent-quality-standard.cjs')"),endpoint+' must import the permanent standard');
  assert(source.includes('PermanentQuality.build('),endpoint+' must attach a fresh permanent record');
 }
+assert.equal(typeof permanent.attachIndependentReview,'function','The permanent record must expose the independent-review bridge');
+const reviewEndpoint=fs.readFileSync(path.join(root,'api/review.js'),'utf8');
+assert(reviewEndpoint.includes('PermanentQuality.attachIndependentReview('),'The review endpoint must return the unified quality record');
 const qualityUI=fs.readFileSync(path.join(root,'heva-quality-ui.js'),'utf8');
 for(const field of ['hallazgosEstructurados','dimension','severity','state','location','description','evidence','consequence','suggested_correction','origin','recheck_required']){
  assert(qualityUI.includes(field),'Quality UI must render structured finding field: '+field);
+assert(qualityUI.includes('data.controlCalidadPermanente'),'The UI must persist the unified review record returned by the API');
 }
 const structuredRecord=permanent.build({
  objetivoAprendizaje:'Aplicar estrategias de comunicación en un contexto nuevo.',
