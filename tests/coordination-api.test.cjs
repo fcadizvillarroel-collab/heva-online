@@ -50,3 +50,13 @@ test('coordination review endpoint rejects a ChatGPT-authored material as non-in
   assert.equal(res.body.codigo,'REVIEW_NOT_INDEPENDENT');
  }finally{if(previous===undefined)delete process.env.HEVA_CHATGPT_ACTION_TOKEN;else process.env.HEVA_CHATGPT_ACTION_TOKEN=previous;}
 });
+
+test('HEVA loads the explicit external-review bridge after its local review studio',()=>{
+ const fs=require('node:fs');
+ const html=fs.readFileSync(require('node:path').join(__dirname,'..','index.html'),'utf8');
+ const studio=html.indexOf('/heva-review-studio.js');
+ const bridge=html.indexOf('/heva-external-review-bridge.js');
+ assert.ok(studio>=0&&bridge>studio,'external bridge must load after review studio');
+ const script=fs.readFileSync(require('node:path').join(__dirname,'..','heva-external-review-bridge.js'),'utf8');
+ for(const contract of ['HEVA_CHATGPT_REVIEW_REQUEST_v1','revisionExternaHEVA','controlCalidadPermanente','aprobacionDocente','HEVAReviewBridge.applyMaterial'])assert.ok(script.includes(contract));
+});
