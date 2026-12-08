@@ -73,7 +73,19 @@ paths:
                           origin: { type: string, enum: [heuristic, corroborated] }
                           recheck_required: { type: boolean }
       responses:
-        '200': { description: Material with external review attached; HEVA client must persist it }
+        '200':
+          description: Material with external review attached; import it explicitly in HEVA. No remote persistence is performed.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [exito, material, requiereImportacionEnHEVA, persistenciaRemota, aprobacionDocente]
+                properties:
+                  exito: { type: boolean, const: true }
+                  material: { type: object, description: Complete HEVA material with the external review attached }
+                  requiereImportacionEnHEVA: { type: boolean, const: true }
+                  persistenciaRemota: { type: string, const: no_realizada }
+                  aprobacionDocente: { type: string, const: pendiente }
         '400': { description: Invalid material or review contract }
         '401': { description: Missing or invalid integration token }
 components:
