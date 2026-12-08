@@ -23,3 +23,30 @@ test('coordination review endpoint rejects unsupported method',async()=>{
  await handler({method:'GET',headers:{}},res);
  assert.equal(res.statusCode,405);
 });
+
+test('coordination review endpoint attaches a valid independent ChatGPT review without approving',async()=>{
+ const handler=require('../api/coordination/independent-review.js'),res=response();
+ const previous=process.env.HEVA_CHATGPT_ACTION_TOKEN;process.env.HEVA_CHATGPT_ACTION_TOKEN='test-token-with-at-least-thirty-two-characters';
+ const material={versionPedagogica:3,titulo:'Guía EPJA',objetivoAprendizaje:'OA literal',autoriaIA:{proveedor:'gemini',modelo:'modelo-prueba'}};
+ const ids=['alineacion','rigor','habilidades','andragogia','accesibilidad','estrategia','evaluacion','fuentes'];
+ const review={integridadInforme:'completa',criterios:ids.map(id=>({id,estado:'cumple',fundamento:'Comprobación documentada para '+id})),hallazgos:[]};
+ try{
+  await handler({method:'POST',headers:{authorization:'Bearer test-token-with-at-least-thirty-two-characters'},body:{material,review}},res);
+  assert.equal(res.statusCode,200);
+  assert.equal(res.body.exito,true);
+  assert.equal(res.body.material.controlCalidadPermanente.revisionIndependiente.proveedor,'chatgpt_external');
+  assert.equal(res.body.material.controlCalidadPermanente.aprobacionDocente.estado,'pendiente');
+  assert.deepEqual(res.body.material.controlCalidadPermanente.revisionIndependiente.hallazgosEstructurados,[]);
+  assert.equal(res.body.requierePersistenciaEnHEVA,true);
+ }finally{if(previous===undefined)delete process.env.HEVA_CHATGPT_ACTION_TOKEN;else process.env.HEVA_CHATGPT_ACTION_TOKEN=previous;}
+});
+test('coordination review endpoint rejects a ChatGPT-authored material as non-independent',async()=>{
+ const handler=require('../api/coordination/independent-review.js'),res=response();
+ const previous=process.env.HEVA_CHATGPT_ACTION_TOKEN;process.env.HEVA_CHATGPT_ACTION_TOKEN='test-token-with-at-least-thirty-two-characters';
+ const material={versionPedagogica:3,autoriaIA:{proveedor:'openai'}};
+ try{
+  await handler({method:'POST',headers:{authorization:'Bearer test-token-with-at-least-thirty-two-characters'},body:{material,review:{}}},res);
+  assert.equal(res.statusCode,409);
+  assert.equal(res.body.codigo,'REVIEW_NOT_INDEPENDENT');
+ }finally{if(previous===undefined)delete process.env.HEVA_CHATGPT_ACTION_TOKEN;else process.env.HEVA_CHATGPT_ACTION_TOKEN=previous;}
+});
