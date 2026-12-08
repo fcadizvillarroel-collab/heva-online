@@ -191,13 +191,16 @@
       "bajo"
     ],
     "state_enum": [
-      "conforme",
-      "corregido",
-      "requiere_revision_docente",
       "pendiente_verificacion",
-      "no_verificable",
-      "desactualizada_por_edicion"
-    ]
+      "requiere_revision_docente",
+      "corroborado",
+      "descartado"
+    ],
+    "origin_enum": [
+      "heuristic",
+      "corroborated"
+    ],
+    "origin_required": true
   },
   "governance": {
     "teacher_approval_required": true,
