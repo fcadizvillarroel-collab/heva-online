@@ -62,6 +62,8 @@ No convertir ausencia de hallazgos en aprobación. No declarar “100 % de calid
 
 Todo hallazgo debe incluir: identificador, dimensión, ubicación precisa, evidencia, descripción, consecuencia, severidad, corrección sugerida, estado y comprobación posterior.
 
+Para el estado propio de un hallazgo se usan `pendiente_verificacion`, `requiere_revision_docente`, `corroborado` o `descartado`. El origen debe distinguir `heuristic` de `corroborated`. Estos estados no sustituyen los seis estados de control de cada dimensión. Una alerta heurística no puede marcarse como corroborada sin evidencia adicional.
+
 ## 6. Flujo común
 
 1. Interpretar solicitud, producto, audiencia, restricciones y archivos.
