@@ -113,3 +113,19 @@ test('no exige una secuencia rígida cuando el material no declara una clase est
  const material={objetivoAprendizaje:'Reconocer señales de seguridad.',actividad:'Identifica las señales del taller.'};
  assert.deepEqual(Standard.inspectPedagogicalStructure(material),[]);
 });
+
+
+test('detecta discrepancia entre puntaje total y suma explícita de criterios',()=>{
+ const material={rubrica:'Puntaje total: 12 puntos\nCriterio 1: claridad, 4 puntos\nCriterio 2: adecuación, 4 puntos\nCriterio 3: fluidez, 2 puntos'};
+ const finding=Standard.inspectAssessmentConsistency(material).find(x=>x.code==='PUNTAJE_RUBRICA_NO_COINCIDE');
+ assert.ok(finding);
+ assert.equal(finding.dimension,'evaluacion_validez');
+ assert.match(finding.evidence,/12 puntos.*10 puntos/);
+ assert.equal(finding.origin,'heuristic');
+});
+
+test('no inventa discrepancias si no hay puntaje total o asignaciones suficientes',()=>{
+ assert.deepEqual(Standard.inspectAssessmentConsistency({rubrica:'Criterio 1: claridad, 4 puntos'}),[]);
+ assert.deepEqual(Standard.inspectAssessmentConsistency({rubrica:'Criterio 1: claridad, 4 puntos\nCriterio 2: adecuación, 4 puntos'}),[]);
+ assert.deepEqual(Standard.inspectAssessmentConsistency({rubrica:'Puntaje total: 8 puntos\nCriterio 1: claridad, 4 puntos\nCriterio 2: adecuación, 4 puntos'}),[]);
+});
