@@ -20,3 +20,5 @@ jobs:
         run: node tests/smoke.cjs
       - name: Run complete unit test suite
         run: npm test
+      - name: Audit committed DOCX and PPTX exports
+        run: python3 scripts/audit_office_exports.py docs/evidencias/heva-ppt-taller/taller-corregido.docx docs/evidencias/heva-ppt-taller/taller-corregido.pptx
