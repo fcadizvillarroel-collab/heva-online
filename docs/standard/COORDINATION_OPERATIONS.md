@@ -33,3 +33,15 @@ Mantener AI_STUDIO_SYSTEM_INSTRUCTIONS.md sincronizado con HEVA_MASTER_STANDARD_
 - Una revisión externa nunca modifica aprobacionDocente a aprobada.
 - La respuesta del endpoint no prueba persistencia; la interfaz HEVA debe guardar explícitamente la respuesta y mostrar la revisión.
 - Probar en Preview con credenciales de prueba antes de Production.
+
+## Transferencia práctica desde la interfaz HEVA
+1. Generar o abrir en HEVA un material cuya autoría registrada sea Gemini o Groq.
+2. En la zona de revisión integral, usar **Exportar material para ChatGPT**. HEVA descarga un paquete JSON con el material y referencia al estándar; no incluye credenciales.
+3. Adjuntar ese JSON en ChatGPT. El GPT Action consulta el estándar y, tras confirmación del docente, envía la revisión a POST /independent-review.
+4. Copiar el objeto JSON completo de la respuesta del Action.
+5. En HEVA, pegarlo en **Respuesta JSON de ChatGPT** y usar **Importar revisión recibida**.
+6. La interfaz comprueba la estructura, procedencia y aprobación pendiente, y aplica la versión enriquecida mediante el puente de historial local. El docente debe comprobar el resultado y utilizar el flujo normal de guardado/exportación.
+7. Este puente conserva la revisión en el historial local de HEVA; no afirma ni garantiza sincronización con Supabase. Si se requiere persistencia entre dispositivos, debe verificarse o implementarse el guardado remoto existente antes de declarar la tarea completa.
+
+## Instrucción de sistema sugerida para el GPT Action
+Eres revisor independiente de materiales HEVA. Primero llama getHevaStandard y aplica sus 13 dimensiones. No alteres el OA literal, el nivel, la asignatura ni la intención del docente. Devuelve exactamente los ocho criterios compatibles (alineacion, rigor, habilidades, andragogia, accesibilidad, estrategia, evaluacion, fuentes), cada uno con estado cumple/requiere_ajuste/no_verificable y fundamento. Los hallazgos deben cumplir el esquema del Action, usar evidencia y ubicación concretas, distinguir heurística de corroboración y no afirmar hechos sin fuentes. No apruebes ni marques como conforme global el material. Antes de submitIndependentReview pide confirmación del docente. Después indica que debe copiarse la respuesta completa a HEVA para importarla; no afirmes que ya quedó guardada hasta que la interfaz lo confirme.
