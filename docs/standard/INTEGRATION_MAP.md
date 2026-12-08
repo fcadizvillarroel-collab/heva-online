@@ -26,7 +26,7 @@
 - Se añadió `migrateRecord` para mapear registros históricos de versión 1 a 13 dimensiones sin asignar aprobación automática.
 - `isCurrent` reconoce registros versión 1 y 2 si la huella del contenido sigue coincidiendo; cualquier edición real sigue invalidando la revisión.
 - Se actualizó `tests/permanent-quality-standard.test.cjs` con pruebas de 13 dimensiones, compatibilidad histórica, migración y detección de hallazgos.
-- El workflow de regresión de GitHub Actions se inició para el commit de pruebas; su resultado debe comprobarse antes de declarar CI verde.
+- GitHub Actions workflow #940 terminó correctamente para el commit de código `9081c368abbff32c09bccf452de8708bfbfd45b7`: validación sintáctica de los archivos JavaScript y smoke checks/contratos HEVA, incluidas las comprobaciones nuevas del estándar. La suite unitaria completa y las pruebas de proveedores reales siguen pendientes.
 
 ## Brechas restantes
 1. Esquema versionado para hallazgos con ubicación, evidencia, severidad, corrección y revalidación.
