@@ -37,7 +37,7 @@ test('coordination review endpoint attaches a valid independent ChatGPT review w
   assert.equal(res.body.material.controlCalidadPermanente.revisionIndependiente.proveedor,'chatgpt_external');
   assert.equal(res.body.material.controlCalidadPermanente.aprobacionDocente.estado,'pendiente');
   assert.deepEqual(res.body.material.controlCalidadPermanente.revisionIndependiente.hallazgosEstructurados,[]);
-  assert.equal(res.body.requierePersistenciaEnHEVA,true);
+  assert.equal(res.body.requiereImportacionEnHEVA,true);
  }finally{if(previous===undefined)delete process.env.HEVA_CHATGPT_ACTION_TOKEN;else process.env.HEVA_CHATGPT_ACTION_TOKEN=previous;}
 });
 test('coordination review endpoint rejects a ChatGPT-authored material as non-independent',async()=>{
