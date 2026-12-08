@@ -111,9 +111,9 @@ for(const code of ['PROGRESION_COGNITIVA_INCOMPLETA','TRANSFERENCIA_SIN_CONTEXTO
  assert(pedagogical.some(x=>x.code===code),'Missing permanent quality advisory: '+code);
 }
 
-const scoring=permanent.inspectAssessmentConsistency({rubrica:'Puntaje total: 12 puntos\\nCriterio 1: claridad, 4 puntos\\nCriterio 2: adecuación, 4 puntos\\nCriterio 3: fluidez, 2 puntos'});
+const scoring=permanent.inspectAssessmentConsistency({rubrica:'Puntaje total: 12 puntos\nCriterio 1: claridad, 4 puntos\nCriterio 2: adecuación, 4 puntos\nCriterio 3: fluidez, 2 puntos'});
 assert(scoring.some(x=>x.code==='PUNTAJE_RUBRICA_NO_COINCIDE'),'Rubric total mismatch must be flagged');
-assert.deepEqual(permanent.inspectAssessmentConsistency({rubrica:'Criterio 1: claridad, 4 puntos\\nCriterio 2: adecuación, 4 puntos'}),[],'No total means no inferred mismatch');
+assert.deepEqual(permanent.inspectAssessmentConsistency({rubrica:'Criterio 1: claridad, 4 puntos\nCriterio 2: adecuación, 4 puntos'}),[],'No total means no inferred mismatch');
 const permanentRecord=permanent.build({objetivoAprendizaje:'Aplicar estrategias',actividad:'Ejercicio',evaluacion:'Rúbrica'});
 assert.equal(permanentRecord.bloqueosAutomaticos.length,0);
 assert(permanentRecord.hallazgosEstructurados.every(x=>x.origin==='heuristic'));
