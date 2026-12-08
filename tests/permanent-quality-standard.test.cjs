@@ -168,3 +168,27 @@ test('no inventa discrepancias si no hay puntaje total o asignaciones suficiente
  assert.deepEqual(Standard.inspectAssessmentConsistency({rubrica:'Criterio 1: claridad, 4 puntos\nCriterio 2: adecuación, 4 puntos'}),[]);
  assert.deepEqual(Standard.inspectAssessmentConsistency({rubrica:'Puntaje total: 8 puntos\nCriterio 1: claridad, 4 puntos\nCriterio 2: adecuación, 4 puntos'}),[]);
 });
+
+test('la revisión independiente queda vinculada al expediente sin aprobar dimensiones automáticamente',()=>{
+ const material={titulo:'Guía',objetivoAprendizaje:'OA literal'};
+ material.controlCalidadPermanente=Standard.build(material);
+ const report={integridadInforme:'completo',criterios:[
+  {id:'alineacion',estado:'cumple',fundamento:'El OA y la evidencia corresponden.'},
+  {id:'rigor',estado:'no_verificable',fundamento:'No hay fuente disciplinar suficiente.'},
+  {id:'evaluacion',estado:'requiere_ajuste',fundamento:'La rúbrica requiere revisión.'}
+ ],hallazgos:[{tipo:'sugerencia'}]};
+ const record=Standard.attachIndependentReview(material,report,{proveedor:'gemini',modelo:'modelo-prueba',fecha:'2026-12-08T00:00:00.000Z'});
+ assert.equal(record.revisionIndependiente.estado,'completa');
+ assert.equal(record.revisionIndependiente.proveedor,'gemini');
+ assert.deepEqual(record.revisionIndependiente.conteo,{cumple:1,requiere_ajuste:1,no_verificable:1});
+ assert.equal(record.revisionIndependiente.aprobacionDocente,'pendiente');
+ assert.ok(Object.values(record.dimensiones).every(x=>x.estado==='requiere_revision_docente'));
+ assert.equal(record.aprobacionDocente.estado,'pendiente');
+});
+test('un informe parcial queda registrado como parcial y no altera la huella del material',()=>{
+ const material={titulo:'Guía'};
+ const record=Standard.attachIndependentReview(material,{integridadInforme:'parcial',criterios:[],hallazgos:[]},{proveedor:'groq'});
+ assert.equal(record.revisionIndependiente.estado,'parcial');
+ assert.equal(record.huella,Standard.fingerprint(material));
+ assert.equal(record.aprobacionDocente.estado,'pendiente');
+});
