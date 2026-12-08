@@ -140,6 +140,7 @@ const qualityUI=fs.readFileSync(path.join(root,'heva-quality-ui.js'),'utf8');
 for(const field of ['hallazgosEstructurados','dimension','severity','state','location','description','evidence','consequence','suggested_correction','origin','recheck_required']){
  assert(qualityUI.includes(field),'Quality UI must render structured finding field: '+field);
 assert(qualityUI.includes('data.controlCalidadPermanente'),'The UI must persist the unified review record returned by the API');
+assert(qualityUI.includes('permanent.revisionIndependiente'),'The quality panel must display the linked independent-review summary');
 }
 const structuredRecord=permanent.build({
  objetivoAprendizaje:'Aplicar estrategias de comunicación en un contexto nuevo.',
