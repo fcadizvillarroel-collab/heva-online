@@ -86,4 +86,27 @@ for(const endpoint of ['api/generate.js','api/recover.js','api/review.js']){
  assert(code.includes('require('),'Endpoint missing dependencies: '+endpoint);
 }
 
+
+const permanent=require('../lib/permanent-quality-standard.cjs');
+assert.equal(permanent.VERSION,2);
+assert.equal(permanent.DIMENSIONS.length,13);
+const finding=permanent.normalizeFinding({code:'SMOKE',dimension:'progresion_cognitiva',severity:'media',detail:'Comprobar progresión'});
+assert.equal(finding.state,'requiere_revision_docente');
+assert.equal(finding.origin,'heuristic');
+assert.equal(permanent.validateFinding({...finding,dimension:'progresion_cognitiva',severity:'medio'}).valid,true);
+const pedagogical=permanent.inspectPedagogicalStructure({
+ objetivoAprendizaje:'Aplicar estrategias en una situación de trabajo.',
+ estructura:'Inicio, desarrollo y cierre.',
+ actividad1:'Actividad de análisis del ejemplo.',
+ actividad2:'Responde la consigna.',
+ actividad3:'Ejercicio de comparación.',
+ evaluacion:'Rúbrica con puntaje total.'
+});
+for(const code of ['PROGRESION_COGNITIVA_INCOMPLETA','TRANSFERENCIA_SIN_CONTEXTO_NUEVO','RETROALIMENTACION_NO_IDENTIFICADA']){
+ assert(pedagogical.some(x=>x.code===code),'Missing permanent quality advisory: '+code);
+}
+const permanentRecord=permanent.build({objetivoAprendizaje:'Aplicar estrategias',actividad:'Ejercicio',evaluacion:'Rúbrica'});
+assert.equal(permanentRecord.bloqueosAutomaticos.length,0);
+assert(permanentRecord.hallazgosEstructurados.every(x=>x.origin==='heuristic'));
+
 console.log('HEVA smoke checks passed; '+checked+' JavaScript files parsed.');
