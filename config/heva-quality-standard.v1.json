@@ -181,6 +181,7 @@
       "severity",
       "suggested_correction",
       "state",
+      "origin",
       "recheck_required"
     ],
     "location_format": "section_or_item_id",
