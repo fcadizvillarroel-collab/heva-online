@@ -126,4 +126,39 @@ const permanentRecord=permanent.build({objetivoAprendizaje:'Aplicar estrategias'
 assert.equal(permanentRecord.bloqueosAutomaticos.length,0);
 assert(permanentRecord.hallazgosEstructurados.every(x=>x.origin==='heuristic'));
 
+
+// Integration contract: generation, correction and UI consume the same v2 record.
+for(const endpoint of ['api/generate.js','api/review.js']){
+ const source=fs.readFileSync(path.join(root,endpoint),'utf8');
+ assert(source.includes("require('../lib/permanent-quality-standard.cjs')"),endpoint+' must import the permanent standard');
+ assert(source.includes('PermanentQuality.build('),endpoint+' must attach a fresh permanent record');
+}
+const qualityUI=fs.readFileSync(path.join(root,'heva-quality-ui.js'),'utf8');
+for(const field of ['hallazgosEstructurados','dimension','severity','state','location','description','evidence','consequence','suggested_correction','origin','recheck_required']){
+ assert(qualityUI.includes(field),'Quality UI must render structured finding field: '+field);
+}
+const structuredRecord=permanent.build({
+ objetivoAprendizaje:'Aplicar estrategias de comunicación en un contexto nuevo.',
+ estructura:'Inicio, desarrollo y cierre.',
+ actividad1:'Actividad de análisis del ejemplo.',
+ actividad2:'Responde la consigna sobre el caso.',
+ actividad3:'Ejercicio de comparación.',
+ evaluacion:'Puntaje total: 12 puntos\\nCriterio 1: claridad, 4 puntos\\nCriterio 2: adecuación, 4 puntos\\nCriterio 3: fluidez, 2 puntos'
+});
+assert(structuredRecord.hallazgosEstructurados.length>0);
+for(const item of structuredRecord.hallazgosEstructurados){
+ const checkedFinding=permanent.validateFinding(item);
+ assert.equal(checkedFinding.valid,true,'Every finding emitted by build() must satisfy the shared finding contract: '+JSON.stringify(checkedFinding.errors));
+ assert.equal(item.state,'requiere_revision_docente');
+ assert.equal(item.origin,'heuristic');
+ assert.equal(item.recheck_required,true);
+}
+const editable={titulo:'Versión inicial',controlCalidadPermanente:permanent.build({titulo:'Versión inicial'})};
+assert.equal(permanent.isCurrent(editable),true);
+editable.titulo='Versión editada';
+assert.equal(permanent.isCurrent(editable),false,'Editing content must invalidate the permanent record fingerprint');
+permanent.invalidate(editable);
+assert.equal(editable.controlCalidadPermanente.estado,'desactualizada_por_edicion');
+assert.equal(editable.controlCalidadPermanente.aprobacionDocente.estado,'pendiente');
+
 console.log('HEVA smoke checks passed; '+checked+' JavaScript files parsed.');
