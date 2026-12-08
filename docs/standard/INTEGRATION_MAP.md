@@ -22,25 +22,26 @@
 | documento_y_exportacion | calidad_documental_exportacion | Añadir inspección real de archivos exportados. |
 
 ## Estado de implementación en esta rama
-- El motor `lib/permanent-quality-standard.cjs` se actualizó a versión 2 con 13 dimensiones.
-- Se añadió `migrateRecord` para mapear registros históricos de versión 1 a 13 dimensiones sin asignar aprobación automática.
-- `isCurrent` reconoce registros versión 1 y 2 si la huella del contenido sigue coincidiendo; cualquier edición real sigue invalidando la revisión.
-- Se actualizó `tests/permanent-quality-standard.test.cjs` con pruebas de 13 dimensiones, compatibilidad histórica, migración y detección de hallazgos.
-- GitHub Actions workflow #940 terminó correctamente para el commit de código `9081c368abbff32c09bccf452de8708bfbfd45b7`: validación sintáctica de los archivos JavaScript y smoke checks/contratos HEVA, incluidas las comprobaciones nuevas del estándar. La suite unitaria completa y las pruebas de proveedores reales siguen pendientes.
+- Motor `lib/permanent-quality-standard.cjs` versión 2 con 13 dimensiones, compatibilidad de lectura de registros v1 y migración sin aprobación automática.
+- Contrato estructurado de hallazgos con dimensión, ubicación, evidencia, descripción, consecuencia, severidad, corrección sugerida, estado, origen y revalidación.
+- Controles consultivos para progresión cognitiva, transferencia y retroalimentación/recuperación.
+- Control consultivo adicional de consistencia de puntaje: compara el total explícito de la rúbrica con la suma de asignaciones explícitas de criterios; no infiere errores cuando faltan datos.
+- La interfaz `heva-quality-ui.js` presenta los hallazgos estructurados; `api/generate.js` y `api/review.js` incorporan el estándar en los flujos de generación/corrección.
+- El smoke check ejecuta pruebas del esquema de hallazgos, progresión, transferencia, recuperación y consistencia de puntajes.
+- GitHub Actions workflow #940 pasó para el commit `9081c368abbff32c09bccf452de8708bfbfd45b7`. Ese resultado no cubre los cambios de puntaje de esta iteración; debe ejecutarse el nuevo workflow antes de declarar la validación actual completa.
 
 ## Brechas restantes
-1. Esquema versionado para hallazgos con ubicación, evidencia, severidad, corrección y revalidación.
-2. Controles específicos y observables para progresión cognitiva y transferencia.
-3. Controles específicos para retroalimentación y recuperación.
-4. Auditoría adversarial con clasificación robusta de heurística vs error corroborado.
-5. Comparación de rúbricas, pautas, claves, puntajes y tiempos.
-6. Verificación real de DOCX/PPTX/PDF exportados mediante apertura e inspección.
-7. Pruebas de contrato para el JSON del estándar y adaptadores.
-8. Pruebas con materiales reales; diferenciar simulaciones de llamadas reales a Gemini/Groq.
-9. Documentar adopción de instrucciones por AI Studio y protocolo de ChatGPT; no hay sincronización automática entre productos.
+1. Ejecutar la suite unitaria completa `npm test` y corregir fallos.
+2. Verificar contrato y compatibilidad de registros reales almacenados; la migración implementada aún no se ha ejecutado contra Supabase.
+3. Completar comparaciones de rúbricas, claves de respuesta, cantidades, tiempos y objetivo con validadores específicos por tipo de material.
+4. Inspeccionar archivos DOCX/PPTX/PDF reales: apertura, estructura, paginación, imágenes, fuentes y legibilidad.
+5. Probar generación, revisión, recuperación y corrección con proveedores Gemini/Groq reales y cuotas disponibles.
+6. Probar el panel con materiales reales de EPJA, incluyendo guías, evaluaciones y presentaciones.
+7. Verificar adopción de instrucciones en AI Studio y protocolo de ChatGPT; no existe sincronización automática entre productos.
+8. Revisar el encadenamiento de PR #120 con PR #119 antes de cualquier merge; ambas siguen sin integrarse a producción.
 
 ## Orden seguro de implementación
-A. Aprobar estándar y esquema versionado.  
+A. Revisar estándar y esquema versionado.  
 B. Añadir pruebas de contrato para JSON y mapeo legado.  
 C. Implementar adaptador de 13 dimensiones dentro del módulo existente, sin duplicar motor.  
 D. Añadir pruebas unitarias y de regresión.  
