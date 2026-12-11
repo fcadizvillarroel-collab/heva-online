@@ -97,3 +97,25 @@ test('la llamada de reintento de revisión no duplica propiedades del presupuest
  const match=retry.match(/reasoningEffort:reviewPolicy\.reasoningEffort/g)||[];
  assert.equal(match.length,1);
 });
+
+test('Model Lab admite solo ejemplos con derechos, anonimización y aprobación docente',()=>{
+ const {sha256,validateExample,validateDataset,REQUIRED_DIMENSIONS}=require('../lib/model-lab-governance.cjs');
+ const content='Material EPJA de prueba sin datos personales.';
+ const example={
+  example_id:'epja-demo-0001',task:'GUIA',audience:'Adultos III Nivel Básico EPJA',
+  curriculum:{framework:'BBCC EPJA 2024',objective_text:'Analizar fuentes y perspectivas.'},
+  input:{prompt:'Diseña una guía',constraints:['Conservar OA literal']},
+  target_output:{content,format:'docx'},
+  provenance:{source_type:'teacher_created',source_reference:'Registro docente autorizado',content_sha256:sha256(content),model_providers:['gemini']},
+  rights:{license_or_permission:'Creación docente con autorización institucional',commercial_training_allowed:false,training_allowed:true,scope:'internal_noncommercial'},
+  privacy:{contains_student_personal_data:false,anonymization_checked:true},
+  teacher_review:{status:'approved_for_training',reviewer_role:'teacher',reviewed_at:'2026-12-11T00:00:00Z',dimensions:Object.fromEntries(REQUIRED_DIMENSIONS.map(id=>[id,{score:3,evidence:'Verificado por docente.'}]))},
+  dataset_split:'train'
+ };
+ assert.equal(validateExample(example).valid,true);
+ assert.equal(validateDataset([example]).valid,true);
+ assert.equal(validateExample({...example,rights:{...example.rights,training_allowed:false}}).valid,false);
+ assert.equal(validateExample({...example,privacy:{...example.privacy,contains_student_personal_data:true}}).valid,false);
+ assert.equal(validateExample({...example,teacher_review:{...example.teacher_review,status:'needs_revision'}}).valid,false);
+ assert.ok(validateDataset([example,{...example,example_id:'epja-demo-0002',dataset_split:'test'}]).errors.some(x=>x.code==='cross_split_leakage'));
+});
