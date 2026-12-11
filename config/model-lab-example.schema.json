@@ -141,7 +141,8 @@
       "type": "object",
       "required": [
         "license_or_permission",
-        "commercial_training_allowed"
+        "commercial_training_allowed",
+        "training_allowed"
       ],
       "properties": {
         "license_or_permission": {
@@ -153,6 +154,17 @@
         },
         "notes": {
           "type": "string"
+        },
+        "training_allowed": {
+          "type": "boolean"
+        },
+        "scope": {
+          "enum": [
+            "internal_noncommercial",
+            "commercial",
+            "evaluation_only",
+            "no_training"
+          ]
         }
       }
     },
