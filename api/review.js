@@ -44,7 +44,7 @@ module.exports=async function(req,res){
    let report;
    try{report=Q.readReview(result.value)}catch(e){
     stage='llamada';
-    result=await call(reviewPrompt+'\nEl informe anterior no cumple el esquema: '+e.message+' Devuelve TODOS los ocho criterios, y hallazgos con todos los campos; cada requiere_ajuste debe tener un hallazgo. No cambies ni reescribas el material.',...keys,contributors,{maxOutputTokens:4096,fallbackPrompt:compactReviewPrompt+'\nReintento: devuelve los ocho criterios completos y hallazgos íntegros; no cambies el material.',fallbackMaxOutputTokens:2600,deadline});
+    result=await call(reviewPrompt+'\nEl informe anterior no cumple el esquema: '+e.message+' Devuelve TODOS los ocho criterios, y hallazgos con todos los campos; cada requiere_ajuste debe tener un hallazgo. No cambies ni reescribas el material.',...keys,contributors,{maxOutputTokens:4096,reasoningEffort:reviewPolicy.reasoningEffort,fallbackPrompt:compactReviewPrompt+'\nReintento: devuelve los ocho criterios completos y hallazgos íntegros; no cambies el material.',fallbackMaxOutputTokens:2600,deadline});
     stage='informe';report=Q.readReview(result.value);
    }
    const contrasts=Sources.validateEvidence(result.value.contrastesDocumentales,fuentesDocumentales);
