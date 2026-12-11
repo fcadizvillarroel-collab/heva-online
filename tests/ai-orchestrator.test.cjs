@@ -43,3 +43,12 @@ test('la instrucción de orquestación exige fuentes y aprobación docente',()=>
  assert.match(prompt,/no inventes citas/i);
  assert.match(prompt,/aprobación final siempre corresponde al docente/i);
 });
+
+test('la interfaz ofrece control explícito del presupuesto de razonamiento y lo envía a generación',()=>{
+ const fs=require('node:fs');
+ const path=require('node:path');
+ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.ok(html.includes('id="heva-reasoning-budget"'));
+ assert.ok(html.includes('value="deep"'));
+ assert.ok(html.includes("presupuestoRazonamientoHEVA: document.getElementById('heva-reasoning-budget')?.value || 'auto'"));
+});
