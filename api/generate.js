@@ -336,8 +336,8 @@ Responde ÚNICAMENTE en JSON:
     material.apoyosInclusivosSolicitados=Inclusive.selected(apoyosInclusivos);
     material.referenciasDidacticasComplementarias=International.references(plan);
     material.workflowHEVA=Workflow.attach(material,workflowPlan);
-    material.controlCalidadPermanente=PermanentQuality.build(material);
     material.orquestacionIAHEVA={...reasoningPolicy,requestedBudget:requestedReasoningBudget,providerUsed:author?.proveedor||null,modelUsed:author?.modelo||null,capabilitiesVerified:false,approval:'teacher_required'};
+    material.controlCalidadPermanente=PermanentQuality.build(material);
     return res.status(200).json({exito:true,material,revision:{
       alcance:'Estructura, cantidades y trazabilidad; revisión pedagógica docente pendiente',
       tipo:tipoMaterial,estrategia:metadata.estrategiaDidactica,
