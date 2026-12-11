@@ -1032,7 +1032,7 @@
       try{
         const report=window.HEVAOffice?.auditExport(materialActual,false,formato);
         if(!report){el.textContent='La auditoría no está disponible en esta versión.';return;}
-        const lines=[...report.issues,...(report.packageIntegrity?.powerpoint?.issues||[])].map(i=>'• '+i.code+' ['+(i.level||i.severity||'info')+']: '+i.detail);
+        const lines=[...report.issues,...(report.packageIntegrity?.powerpoint?.issues||[])].map(i=>'• '+i.code+' ['+(i.level||i.severity||'info')+']: '+i.detail);if(report.packageIntegrity?.word?.status==='not_verifiable')lines.push('• PAGINACION_WORD_NO_VERIFICABLE: '+report.packageIntegrity.word.reason);
         const extra=[...(report.documentaryEvidence?.issues||[]),...(report.approvalEvidence?.issues||[])].map(i=>'• '+(i.detail||i.code));
         const score=report.qualityScore==null?'':' · '+report.qualityScore+'/100 (estimación heurística)';
         el.textContent='Preflight de exportación: '+formato+score+'\n'+
