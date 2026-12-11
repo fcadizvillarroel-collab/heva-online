@@ -1035,9 +1035,9 @@
         const lines=report.issues.map(i=>'• '+i.code+' ['+i.level+']: '+i.detail);
         const extra=[...(report.documentaryEvidence?.issues||[]),...(report.approvalEvidence?.issues||[])].map(i=>'• '+(i.detail||i.code));
         const score=report.qualityScore==null?'':' · '+report.qualityScore+'/100 (estimación heurística)';
-        el.textContent='Preflight de exportación: '+formato+score+'\\n'+
-          ([...lines,...extra].length?[...lines,...extra].join('\\n'):'No se detectaron alertas automáticas.')+
-          '\\n\\nLa auditoría automática no equivale a aprobación pedagógica. La revisión docente sigue siendo necesaria.';
+        el.textContent='Preflight de exportación: '+formato+score+'\n'+
+          ([...lines,...extra].length?[...lines,...extra].join('\n'):'No se detectaron alertas automáticas.')+
+          '\n\nLa auditoría automática no equivale a aprobación pedagógica. La revisión docente sigue siendo necesaria.';
       }catch(error){el.textContent='No fue posible auditar este material: '+error.message;}
     }
 
