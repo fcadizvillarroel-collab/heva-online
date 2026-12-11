@@ -68,10 +68,9 @@ async function call(prompt, openAiKey, geminiKey, groqKey, exclude = [], options
     }
   }
 
-  // Groq es el respaldo gratuito. On 413 retry *once* with a genuinely shorter,
-  // caller-authorized prompt for simple tasks; never repeat the oversized text.
+  // Groq es el respaldo gratuito. Mantener solo IDs vigentes y probados en JSON mode.
   if (groqKey && !exclude.includes('groq')) {
-    const modelosGroq = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant'];
+    const modelosGroq = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
     const primary=options.fallbackPrompt||prompt;
     const shorter=typeof options.oversizePrompt==='string'?options.oversizePrompt:'';
     const canShrink=shorter.length>=300&&shorter.length<primary.length*0.85;
@@ -90,7 +89,7 @@ async function call(prompt, openAiKey, geminiKey, groqKey, exclude = [], options
               messages: [{ role: 'system', content: 'Responde exclusivamente con JSON válido.' }, { role: 'user', content: sendPrompt }],
               response_format: { type: 'json_object' },
               max_completion_tokens: attempt===1?(options.oversizeMaxOutputTokens||6000):(options.fallbackMaxOutputTokens || options.maxOutputTokens || 8192),
-              ...(mod.startsWith('openai/gpt-oss')?{reasoning_effort:'low'}:{}),
+              ...(['openai/gpt-oss-120b','openai/gpt-oss-20b','qwen/qwen3.8-27b'].includes(mod)?{reasoning_effort:['low','medium','high'].includes(options.reasoningEffort)?options.reasoningEffort:'low'}:{}),
               temperature: 0.4
             })
           });

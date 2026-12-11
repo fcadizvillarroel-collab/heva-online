@@ -1,0 +1,260 @@
+{
+  "standard_id": "HEVA_MASTER_STANDARD",
+  "version": "1.0.0",
+  "status": "proposed",
+  "language": "es-CL",
+  "scope": [
+    "chatgpt",
+    "google_ai_studio",
+    "heva"
+  ],
+  "principles": {
+    "preserve_teacher_objectives": true,
+    "preserve_official_curriculum_catalog": true,
+    "no_automatic_teacher_approval": true,
+    "no_claim_without_evidence": true,
+    "revalidate_after_content_change": true
+  },
+  "states": [
+    "conforme",
+    "corregido",
+    "requiere_revision_docente",
+    "pendiente_verificacion",
+    "no_verificable",
+    "desactualizada_por_edicion"
+  ],
+  "severities": [
+    "critico",
+    "alto",
+    "medio",
+    "bajo"
+  ],
+  "dimensions": [
+    {
+      "id": "alineacion_curricular",
+      "label": "Alineación curricular",
+      "automatable": "partial",
+      "checks": [
+        "oa_literal_preserved",
+        "objective_activity_evidence_alignment",
+        "no_invented_curricular_codes"
+      ]
+    },
+    {
+      "id": "rigor_disciplinar",
+      "label": "Rigor disciplinar",
+      "automatable": "partial",
+      "checks": [
+        "conceptual_accuracy",
+        "terminology",
+        "procedure_consistency",
+        "fact_vs_interpretation"
+      ]
+    },
+    {
+      "id": "progresion_cognitiva",
+      "label": "Progresión cognitiva",
+      "automatable": "partial",
+      "checks": [
+        "prior_knowledge",
+        "scaffolded_progression",
+        "application_and_transfer"
+      ]
+    },
+    {
+      "id": "pertinencia_epja_andragogia",
+      "label": "Pertinencia EPJA y andragogía",
+      "automatable": "partial",
+      "checks": [
+        "adult_respectful_language",
+        "adult_relevant_contexts",
+        "experience_recognition"
+      ]
+    },
+    {
+      "id": "accesibilidad_dua",
+      "label": "Accesibilidad y DUA",
+      "automatable": "partial",
+      "checks": [
+        "clear_instructions",
+        "graduated_supports",
+        "equivalent_expression_options",
+        "no_unjustified_lowering_of_expectations"
+      ]
+    },
+    {
+      "id": "estrategia_didactica",
+      "label": "Estrategia didáctica",
+      "automatable": "partial",
+      "checks": [
+        "purposeful_activities",
+        "modeling",
+        "guided_practice",
+        "scaffold_fading"
+      ]
+    },
+    {
+      "id": "evaluacion_validez",
+      "label": "Evaluación y validez",
+      "automatable": "partial",
+      "checks": [
+        "objective_evidence_match",
+        "observable_criteria",
+        "rubric_construct_separation",
+        "score_consistency"
+      ]
+    },
+    {
+      "id": "transferencia_aprendizaje",
+      "label": "Transferencia del aprendizaje",
+      "automatable": "partial",
+      "checks": [
+        "novel_context_application",
+        "independent_use_when_required"
+      ]
+    },
+    {
+      "id": "retroalimentacion_recuperacion",
+      "label": "Retroalimentación y recuperación",
+      "automatable": "partial",
+      "checks": [
+        "actionable_feedback",
+        "error_type_identification",
+        "relearning_opportunity"
+      ]
+    },
+    {
+      "id": "consistencia_componentes",
+      "label": "Consistencia entre componentes",
+      "automatable": "high",
+      "checks": [
+        "prompt_answer_key_alignment",
+        "rubric_score_alignment",
+        "cross_document_consistency",
+        "time_volume_consistency"
+      ]
+    },
+    {
+      "id": "fuentes_trazabilidad",
+      "label": "Fuentes y trazabilidad",
+      "automatable": "partial",
+      "checks": [
+        "source_exists",
+        "claim_source_alignment",
+        "citation_traceability",
+        "verification_limit_disclosure"
+      ]
+    },
+    {
+      "id": "calidad_documental_exportacion",
+      "label": "Calidad documental y exportación",
+      "automatable": "partial",
+      "checks": [
+        "document_structure",
+        "pagination_and_tables",
+        "readability",
+        "export_open_and_inspect"
+      ]
+    },
+    {
+      "id": "revision_adversarial",
+      "label": "Revisión adversarial",
+      "automatable": "partial",
+      "checks": [
+        "ambiguity",
+        "redundancy",
+        "bias",
+        "difficulty_jumps",
+        "unrealistic_timing",
+        "rubric_edge_cases"
+      ]
+    }
+  ],
+  "finding_schema": {
+    "required": [
+      "id",
+      "dimension",
+      "location",
+      "evidence",
+      "description",
+      "consequence",
+      "severity",
+      "suggested_correction",
+      "state",
+      "origin",
+      "recheck_required"
+    ],
+    "location_format": "section_or_item_id",
+    "severity_enum": [
+      "critico",
+      "alto",
+      "medio",
+      "bajo"
+    ],
+    "state_enum": [
+      "pendiente_verificacion",
+      "requiere_revision_docente",
+      "corroborado",
+      "descartado"
+    ],
+    "origin_enum": [
+      "heuristic",
+      "corroborated"
+    ],
+    "origin_required": true
+  },
+  "governance": {
+    "teacher_approval_required": true,
+    "production_deploy_requires_explicit_approval": true,
+    "curricular_catalog_mutation_out_of_scope": true,
+    "distinguish_mock_tests_from_live_provider_tests": true,
+    "distinguish_preview_from_production": true
+  },
+  "compatibility": {
+    "legacy_nine_dimension_ids": [
+      "alineacion_curricular",
+      "rigor_disciplinar",
+      "habilidades",
+      "andragogia",
+      "accesibilidad",
+      "estrategia_didactica",
+      "evaluacion",
+      "fuentes",
+      "documento_y_exportacion"
+    ],
+    "mapping": {
+      "habilidades": [
+        "progresion_cognitiva",
+        "transferencia_aprendizaje"
+      ],
+      "andragogia": [
+        "pertinencia_epja_andragogia"
+      ],
+      "accesibilidad": [
+        "accesibilidad_dua"
+      ],
+      "evaluacion": [
+        "evaluacion_validez",
+        "retroalimentacion_recuperacion"
+      ],
+      "fuentes": [
+        "fuentes_trazabilidad"
+      ],
+      "documento_y_exportacion": [
+        "calidad_documental_exportacion"
+      ],
+      "estrategia_didactica": [
+        "estrategia_didactica",
+        "progresion_cognitiva"
+      ],
+      "alineacion_curricular": [
+        "alineacion_curricular",
+        "consistencia_componentes"
+      ],
+      "rigor_disciplinar": [
+        "rigor_disciplinar",
+        "revision_adversarial"
+      ]
+    }
+  }
+}

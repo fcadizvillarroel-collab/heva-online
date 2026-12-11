@@ -86,4 +86,89 @@ for(const endpoint of ['api/generate.js','api/recover.js','api/review.js']){
  assert(code.includes('require('),'Endpoint missing dependencies: '+endpoint);
 }
 
+
+const permanent=require('../lib/permanent-quality-standard.cjs');
+assert.equal(permanent.VERSION,2);
+assert.equal(permanent.DIMENSIONS.length,13);
+
+const standardConfig=JSON.parse(fs.readFileSync(path.join(root,'config/heva-quality-standard.v1.json'),'utf8'));
+assert.deepEqual(standardConfig.dimensions.map(x=>x.id),permanent.DIMENSIONS,'JSON and runtime dimensions must match exactly');
+assert.deepEqual(standardConfig.finding_schema.state_enum,['pendiente_verificacion','requiere_revision_docente','corroborado','descartado']);
+assert.deepEqual(standardConfig.finding_schema.origin_enum,['heuristic','corroborated']);
+assert(standardConfig.finding_schema.required.includes('recheck_required'));
+assert(standardConfig.finding_schema.required.includes('origin'));
+
+const migratedLegacy=permanent.migrateRecord({version:1,estado:'aprobado',aprobacionDocente:{estado:'aprobado'},dimensiones:{alineacion_curricular:{estado:'conforme'},habilidades:{estado:'conforme'},evaluacion:{estado:'conforme'}}});
+assert.equal(migratedLegacy.estado,'revision_docente_pendiente');
+assert.equal(migratedLegacy.aprobacionDocente.estado,'pendiente');
+assert.equal(migratedLegacy.dimensiones.progresion_cognitiva.estado,'requiere_revision_docente');
+assert.equal(migratedLegacy.dimensiones.consistencia_componentes.estado,'requiere_revision_docente');
+const finding=permanent.normalizeFinding({code:'SMOKE',dimension:'progresion_cognitiva',severity:'media',detail:'Comprobar progresión'});
+assert.equal(finding.state,'requiere_revision_docente');
+assert.equal(finding.origin,'heuristic');
+assert.equal(permanent.validateFinding({...finding,dimension:'progresion_cognitiva',severity:'medio'}).valid,true);
+const pedagogical=permanent.inspectPedagogicalStructure({
+ objetivoAprendizaje:'Aplicar estrategias en una situación de trabajo.',
+ estructura:'Inicio, desarrollo y cierre.',
+ actividad1:'Actividad de análisis del ejemplo.',
+ actividad2:'Responde la consigna.',
+ actividad3:'Ejercicio de comparación.',
+ evaluacion:'Rúbrica con puntaje total.'
+});
+for(const code of ['PROGRESION_COGNITIVA_INCOMPLETA','TRANSFERENCIA_SIN_CONTEXTO_NUEVO','RETROALIMENTACION_NO_IDENTIFICADA']){
+ assert(pedagogical.some(x=>x.code===code),'Missing permanent quality advisory: '+code);
+}
+
+const scoring=permanent.inspectAssessmentConsistency({rubrica:'Puntaje total: 12 puntos\nCriterio 1: claridad, 4 puntos\nCriterio 2: adecuación, 4 puntos\nCriterio 3: fluidez, 2 puntos'});
+assert(scoring.some(x=>x.code==='PUNTAJE_RUBRICA_NO_COINCIDE'),'Rubric total mismatch must be flagged');
+assert.deepEqual(permanent.inspectAssessmentConsistency({rubrica:'Criterio 1: claridad, 4 puntos\nCriterio 2: adecuación, 4 puntos'}),[],'No total means no inferred mismatch');
+const permanentRecord=permanent.build({objetivoAprendizaje:'Aplicar estrategias',actividad:'Ejercicio',evaluacion:'Rúbrica'});
+assert.equal(permanentRecord.bloqueosAutomaticos.length,0);
+assert(permanentRecord.hallazgosEstructurados.every(x=>x.origin==='heuristic'));
+
+
+// Integration contract: generation, correction and UI consume the same v2 record.
+for(const endpoint of ['api/generate.js','api/review.js']){
+ const source=fs.readFileSync(path.join(root,endpoint),'utf8');
+ assert(source.includes("require('../lib/permanent-quality-standard.cjs')"),endpoint+' must import the permanent standard');
+ assert(source.includes('PermanentQuality.build('),endpoint+' must attach a fresh permanent record');
+}
+assert.equal(typeof permanent.attachIndependentReview,'function','The permanent record must expose the independent-review bridge');
+const reviewEndpoint=fs.readFileSync(path.join(root,'api/review.js'),'utf8');
+assert(reviewEndpoint.includes('PermanentQuality.attachIndependentReview('),'The review endpoint must return the unified quality record');
+const workflow=fs.readFileSync(path.join(root,'.github/workflows/heva-regression.yml'),'utf8');
+assert(workflow.includes('scripts/audit_office_exports.py'),'CI must structurally inspect real Office exports');
+for(const artifact of ['docs/evidencias/heva-ppt-taller/taller-corregido.docx','docs/evidencias/heva-ppt-taller/taller-corregido.pptx']){
+ assert(fs.existsSync(path.join(root,artifact)),'Committed export fixture must exist: '+artifact);
+}
+const qualityUI=fs.readFileSync(path.join(root,'heva-quality-ui.js'),'utf8');
+for(const field of ['hallazgosEstructurados','dimension','severity','state','location','description','evidence','consequence','suggested_correction','origin','recheck_required']){
+ assert(qualityUI.includes(field),'Quality UI must render structured finding field: '+field);
+assert(qualityUI.includes('data.controlCalidadPermanente'),'The UI must persist the unified review record returned by the API');
+assert(qualityUI.includes('permanent.revisionIndependiente'),'The quality panel must display the linked independent-review summary');
+}
+const structuredRecord=permanent.build({
+ objetivoAprendizaje:'Aplicar estrategias de comunicación en un contexto nuevo.',
+ estructura:'Inicio, desarrollo y cierre.',
+ actividad1:'Actividad de análisis del ejemplo.',
+ actividad2:'Responde la consigna sobre el caso.',
+ actividad3:'Ejercicio de comparación.',
+ evaluacion:'Puntaje total: 12 puntos\\nCriterio 1: claridad, 4 puntos\\nCriterio 2: adecuación, 4 puntos\\nCriterio 3: fluidez, 2 puntos'
+});
+assert(structuredRecord.hallazgosEstructurados.length>0);
+for(const item of structuredRecord.hallazgosEstructurados){
+ const checkedFinding=permanent.validateFinding(item);
+ assert.equal(checkedFinding.valid,true,'Every finding emitted by build() must satisfy the shared finding contract: '+JSON.stringify(checkedFinding.errors));
+ assert.equal(item.state,'requiere_revision_docente');
+ assert.equal(item.origin,'heuristic');
+ assert.equal(item.recheck_required,true);
+}
+const editable={titulo:'Versión inicial',controlCalidadPermanente:permanent.build({titulo:'Versión inicial'})};
+assert.equal(permanent.isCurrent(editable),true);
+editable.titulo='Versión editada';
+assert.equal(permanent.isCurrent(editable),false,'Editing content must invalidate the permanent record fingerprint');
+permanent.invalidate(editable);
+assert.equal(editable.controlCalidadPermanente.estado,'desactualizada_por_edicion');
+assert.equal(editable.controlCalidadPermanente.aprobacionDocente.estado,'pendiente');
+
 console.log('HEVA smoke checks passed; '+checked+' JavaScript files parsed.');

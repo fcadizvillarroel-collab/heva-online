@@ -19,6 +19,7 @@ const Inclusive = require('../heva-inclusive-supports.cjs');
 const DidacticResources=require('../lib/didactic-resource-contract.cjs');
 const International=require('../lib/international-didactic-bridge.cjs');
 const PermanentQuality=require('../lib/permanent-quality-standard.cjs');
+const AIOrchestrator=require('../lib/ai-orchestrator.cjs');
 const Workflow=require('../lib/workflow-heva-v2.cjs');
 // api/generate.js — Motor Multi-IA Suite: ChatGPT / Gemini con Prosa Andragógica y RAG
 
@@ -198,6 +199,9 @@ Responde ÚNICAMENTE en JSON:
     if (!Object.hasOwn(Pedagogy.contracts, tipoMaterial)) return res.status(400).json({error:'Tipo de material no admitido.'});
     if (!objetivoAprendizaje.trim()) return res.status(400).json({error:'Selecciona un objetivo curricular antes de generar.'});
     const plan = {...Object.fromEntries(["documentosBase","plantillaVisual","derivacion","usarNoticias","noticiaDidacticaModo","instrumentosEvaluacion","planificacionClase","usarTextosEscolares","recursosDidacticosHEVA"].filter(k=>req.body[k]!=null).map(k=>[k,req.body[k]])),asignatura,nivel,marcoCurricular,objetivoAprendizaje,temaEspecifico,estrategiaDidactica,instruccionesDocente,disenoPedagogico,planIntegrado,textoReferencia,modoReferencia,adecuacionesPIE,apoyosInclusivos:Inclusive.selected(apoyosInclusivos),tipoMaterial,...cantidadesEfectivas,incluirTicketSalida};
+    const requestedReasoningBudget=req.body?.presupuestoRazonamientoHEVA??'auto';
+    if(!['auto','basic','standard','high','deep'].includes(requestedReasoningBudget))return res.status(400).json({error:'presupuestoRazonamientoHEVA debe ser auto, basic, standard, high o deep.'});
+    const reasoningPolicy=AIOrchestrator.resolve(plan,requestedReasoningBudget);
     const extraIssues=require('../heva-studio.js').validateExtras(plan);if(extraIssues.length)return res.status(400).json({error:extraIssues.join('; ')});
     const designIssues=require('../heva-design.js').validate(disenoPedagogico,plan);
     if(designIssues.length)return res.status(400).json({error:designIssues.join('; ')});
@@ -205,7 +209,7 @@ Responde ÚNICAMENTE en JSON:
     try { estrategiasLab = LabBridge.resolveMany({asignatura,nivel,objetivoAprendizaje,temaEspecifico,tipoMaterial,estrategiaLaboratorio,estrategiasLaboratorio,opcionesLaboratorio,oaClaveLaboratorio,marcoCurricular}); }
     catch (error) { return res.status(400).json({error:'Estrategia Laboratorio: '+error.message}); }
     const signResume=({borrador,autor,proveedores})=>createHmac('sha256',JSON.stringify([OPENAI_API_KEY,GEMINI_API_KEY,GROQ_API_KEY]))
-      .update(JSON.stringify(['heva-borrador-directo-v1',plan,estrategiasLab,borrador,autor,proveedores])).digest();
+      .update(JSON.stringify(['heva-borrador-directo-v1',plan,reasoningPolicy,estrategiasLab,borrador,autor,proveedores])).digest();
     if(reanudarBorrador&&!timingSafeEqual(Buffer.from(reanudarBorrador.firma,'hex'),signResume(reanudarBorrador))){
       return res.status(422).json({error:'El borrador no coincide con este encargo o con la configuración actual.',codigo:'DIRECT_DRAFT_INVALID',reintentable:false});
     }
@@ -216,7 +220,7 @@ Responde ÚNICAMENTE en JSON:
     const referenciasMetalmecanica=TPInternational.bibliography(plan);
     const presentationGuidance=tipoMaterial==='PRESENTACION'?'\nMODO PRESENTACIÓN: genera 14 a 24 diapositivas completas en una respuesta JSON. Incluye objetivos, explicación progresiva, ejemplo modelado, actividades de aplicación y cierre. Cada diapositiva requiere título, función, contenido desarrollado y notas docentes. Crea una trazabilidadEstrategia con una referencia DIAPO-1, DIAPO-2, etc. para CADA diapositiva real, con habilidad, evidencia observable y criterio específicos. Incluye además las referencias de otras tareas reales si existen; no inventes referencias ni agregues preguntas por encima de las cantidades solicitadas. REGLA DE COHERENCIA DISCIPLINAR: desarrolla exclusivamente la asignatura, el tema y el objetivo seleccionados. No mezcles Matemática y Lenguaje ni otras asignaturas salvo que el docente solicite explícitamente una integración interdisciplinaria. AUTOSUFICIENCIA: toda actividad que mencione un segundo texto, fuente, noticia, tabla, gráfico, caso o párrafo debe incluir el estímulo completo en la misma diapositiva o en otra diapositiva identificada; nunca remitas a un material inexistente. Evita fuentes inventadas o nombres de empresas ficticias presentadas como reales; etiqueta ejemplos simulados. Diseña diapositivas con 2-4 ideas explicadas y ejemplos específicos, no instrucciones genéricas de relleno. Las notas docentes deben desarrollar lo que no cabe visualmente.':'';
     const workflowPlan=Workflow.build(plan);
-    const promptRedactor = Pedagogy.prompt(plan)+Workflow.prompt(workflowPlan)+DeepMaterials.guidance(plan)+Didactics.prompt(plan)+Inclusive.prompt(plan)+DidacticResources.prompt(plan)+International.prompt(plan)+LabBridge.promptMany(estrategiasLab,tipoMaterial)+presentationGuidance+Sources.evidencePrompt(fuentesDocumentales)+Textbooks.instruction(librosRegulares)+OATextbookMatrix.instruction(matrizOA)+OAPedagogy.instructions(planUsoFuentes)+TPInternational.prompt(referenciasMetalmecanica);
+    const promptRedactor = AIOrchestrator.instruction(reasoningPolicy)+Pedagogy.prompt(plan)+Workflow.prompt(workflowPlan)+DeepMaterials.guidance(plan)+Didactics.prompt(plan)+Inclusive.prompt(plan)+DidacticResources.prompt(plan)+International.prompt(plan)+LabBridge.promptMany(estrategiasLab,tipoMaterial)+presentationGuidance+Sources.evidencePrompt(fuentesDocumentales)+Textbooks.instruction(librosRegulares)+OATextbookMatrix.instruction(matrizOA)+OAPedagogy.instructions(planUsoFuentes)+TPInternational.prompt(referenciasMetalmecanica);
     // Keep the first, complete curricular/documentary request intact. For a
     // simple source-free task Groq may retry HTTP 413 once with the same OA,
     // exact counts and a compact JSON contract. Never truncate attachments,
@@ -224,7 +228,7 @@ Responde ÚNICAMENTE en JSON:
     const compactFallback=CompactPrompt.build(plan,Pedagogy,{estrategiasLaboratorioActivas:estrategiasLab.length>0});
     const metadata = {objetivoAprendizaje,asignatura,nivel,marcoCurricular,temaEspecifico,tipoMaterial,estrategiaDidactica:Pedagogy.strategy(estrategiaDidactica).name};
     let author=reanudarBorrador?.autor;
-    const draft = async (prompt,allowCompact=false) => { const r = await call(prompt,OPENAI_API_KEY,GEMINI_API_KEY,GROQ_API_KEY,[],{deadline:generationDeadline,oversizePrompt:typeof allowCompact==='string'?allowCompact:allowCompact?compactFallback:undefined,oversizeMaxOutputTokens:6000}); author={proveedor:r.provider,modelo:r.model,fecha:new Date().toISOString()}; return r.value; };
+    const draft = async (prompt,allowCompact=false) => { const r = await call(prompt,OPENAI_API_KEY,GEMINI_API_KEY,GROQ_API_KEY,[],{deadline:generationDeadline,reasoningEffort:reasoningPolicy.reasoningEffort,oversizePrompt:typeof allowCompact==='string'?allowCompact:allowCompact?compactFallback:undefined,oversizeMaxOutputTokens:6000}); author={proveedor:r.provider,modelo:r.model,fecha:new Date().toISOString()}; return r.value; };
     const normalize = raw => {
       const normalized=Pedagogy.normalizeStrategyPlan(raw,plan);
       const counted=Pedagogy.enforceRequestedCounts(normalized,plan);
@@ -245,7 +249,7 @@ Responde ÚNICAMENTE en JSON:
       let repairProvider;
       try{
         const fixed=await repair(material,plan,issues,check,async prompt=>{
-          const response=await call(prompt,OPENAI_API_KEY,GEMINI_API_KEY,GROQ_API_KEY,[],{deadline:generationDeadline,maxOutputTokens:2200,fallbackMaxOutputTokens:2200});
+          const response=await call(prompt,OPENAI_API_KEY,GEMINI_API_KEY,GROQ_API_KEY,[],{deadline:generationDeadline,reasoningEffort:reasoningPolicy.reasoningEffort,maxOutputTokens:2200,fallbackMaxOutputTokens:2200});
           repairProvider=response.provider;
           return response.value;
         });
@@ -277,7 +281,7 @@ Responde ÚNICAMENTE en JSON:
         const selected=Pedagogy.strategy(estrategiaDidactica);
         const summary=(material.diapositivas||[]).map((d,i)=>({numero:i+1,titulo:d.titulo,contenido:String(Array.isArray(d.contenido)?d.contenido.join(' '):d.contenido||'').slice(0,420)}));
         const repairPrompt='Devuelve SOLO un objeto JSON con planEstrategia. Estrategia obligatoria: '+selected.id+' ('+selected.name+'). Objetivo: '+objetivoAprendizaje+'. Tema: '+temaEspecifico+'. Diapositivas existentes: '+JSON.stringify(summary)+'. Completa los cuatro campos habilidadCentral, aplicacionConcreta, evidenciaEsperada, retroalimentacionDocente con textos específicos y verificables respecto de las diapositivas; no inventes actividades. Forma: {"planEstrategia":{"id":"'+selected.id+'","habilidadCentral":"...","aplicacionConcreta":"...","evidenciaEsperada":"...","retroalimentacionDocente":"..."}}';
-        const response=await call(repairPrompt,OPENAI_API_KEY,GEMINI_API_KEY,GROQ_API_KEY,[],{deadline:generationDeadline,maxOutputTokens:900});
+        const response=await call(repairPrompt,OPENAI_API_KEY,GEMINI_API_KEY,GROQ_API_KEY,[],{deadline:generationDeadline,reasoningEffort:reasoningPolicy.reasoningEffort,maxOutputTokens:900});
         if(response.value?.planEstrategia&&typeof response.value.planEstrategia==='object'){
           const candidate=normalize({...material,planEstrategia:response.value.planEstrategia});
           const candidateIssues=check(candidate);
@@ -332,6 +336,7 @@ Responde ÚNICAMENTE en JSON:
     material.apoyosInclusivosSolicitados=Inclusive.selected(apoyosInclusivos);
     material.referenciasDidacticasComplementarias=International.references(plan);
     material.workflowHEVA=Workflow.attach(material,workflowPlan);
+    material.orquestacionIAHEVA={...reasoningPolicy,requestedBudget:requestedReasoningBudget,providerUsed:author?.proveedor||null,modelUsed:author?.modelo||null,capabilitiesVerified:false,approval:'teacher_required'};
     material.controlCalidadPermanente=PermanentQuality.build(material);
     return res.status(200).json({exito:true,material,revision:{
       alcance:'Estructura, cantidades y trazabilidad; revisión pedagógica docente pendiente',

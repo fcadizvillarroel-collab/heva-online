@@ -3,7 +3,7 @@
 This cannot judge factual accuracy, teaching quality, image relevance, or visual layout.
 Usage: python3 scripts/audit_office_exports.py material.docx material.pptx
 """
-import json, re, sys, zipfile
+import json, re, sys, zipfile, posixpath
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -27,11 +27,43 @@ def inspect(path):
             if bad:
                 report["errors"].append("Corrupted ZIP member: " + bad)
             files = archive.namelist()
+            file_set = set(files)
             media = [f for f in files if re.match(r"word/media/|ppt/media/", f) and not f.endswith("/")]
             report["images"] = len(media)
             report["media_bytes"] = sum(archive.getinfo(f).file_size for f in media)
-            if "[Content_Types].xml" not in files:
+            if "[Content_Types].xml" not in file_set:
                 report["errors"].append("Missing OOXML content types")
+
+            # Parse every XML part and validate every internal relationship target.
+            # This catches broken images, notes, layouts, themes and embedded objects.
+            xml_files = [f for f in files if f.lower().endswith((".xml", ".rels"))]
+            report["xml_parts_checked"] = 0
+            report["relationships_checked"] = 0
+            broken = []
+            for xml_path in xml_files:
+                try:
+                    root_xml = ET.fromstring(archive.read(xml_path))
+                    report["xml_parts_checked"] += 1
+                except ET.ParseError as exc:
+                    report["errors"].append(xml_path + ": invalid XML (" + str(exc) + ")")
+                    continue
+                if not xml_path.endswith(".rels"):
+                    continue
+                source_dir = posixpath.dirname(posixpath.dirname(xml_path))
+                for rel in root_xml:
+                    target = rel.attrib.get("Target", "")
+                    if not target or rel.attrib.get("TargetMode") == "External":
+                        continue
+                    report["relationships_checked"] += 1
+                    if target.startswith("/"):
+                        resolved = target.lstrip("/")
+                    else:
+                        resolved = posixpath.normpath(posixpath.join(source_dir, target))
+                    if resolved not in file_set:
+                        broken.append({"relationship_part": xml_path, "target": target, "resolved": resolved})
+            if broken:
+                report["errors"].append("Broken internal relationships: " + json.dumps(broken, ensure_ascii=False))
+            report["broken_relationships"] = len(broken)
             if path.suffix.lower() == ".pptx":
                 slide_files = sorted((f for f in files if re.fullmatch(r"ppt/slides/slide\d+\.xml", f)),
                                      key=lambda f: int(re.search(r"slide(\d+)", f).group(1)))

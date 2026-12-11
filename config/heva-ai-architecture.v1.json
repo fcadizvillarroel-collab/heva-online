@@ -1,0 +1,106 @@
+{
+  "architecture_id": "heva_ai_orchestration",
+  "version": "1.0.0",
+  "status": "experimental_in_branch",
+  "objective": "Orquestación de especialistas pedagógicos con presupuesto de razonamiento y proveedores intercambiables.",
+  "current_runtime": {
+    "primary_provider": "gemini",
+    "fallback_provider": "groq",
+    "paid_provider": {
+      "name": "openai",
+      "enabled_by_default": false,
+      "requires_explicit_opt_in": "ALLOW_PAID_AI=true"
+    },
+    "adapter": "api/_providers.cjs",
+    "deployment": "Vercel serverless; no modelo fundacional alojado por HEVA"
+  },
+  "reasoning_budgets": {
+    "basic": {
+      "description": "Tareas simples y adaptaciones menores"
+    },
+    "standard": {
+      "description": "Guías y actividades habituales"
+    },
+    "high": {
+      "description": "Evaluaciones y planificaciones complejas"
+    },
+    "deep": {
+      "description": "Auditoría adversarial y materiales integrales"
+    }
+  },
+  "expert_roles": [
+    "curricular",
+    "disciplinary",
+    "pedagogical",
+    "accessibility",
+    "assessment",
+    "adversarial"
+  ],
+  "advanced_inference": {
+    "mamba_attention": {
+      "status": "not_implemented_in_HEVA",
+      "enablement": "Modelo compatible servido externamente; verificar ficha técnica y endpoint."
+    },
+    "moe": {
+      "status": "not_implemented_in_HEVA",
+      "enablement": "Modelo compatible servido externamente; verificar ficha técnica."
+    },
+    "latent_moe": {
+      "status": "not_implemented_in_HEVA",
+      "enablement": "No simular; seleccionar modelo que documente esta arquitectura."
+    },
+    "mtp": {
+      "status": "not_implemented_in_HEVA",
+      "enablement": "Requiere soporte del modelo y motor de inferencia para speculative decoding nativo."
+    },
+    "nvfp4": {
+      "status": "not_implemented_in_HEVA",
+      "enablement": "Requiere pesos cuantizados compatibles, runtime y hardware NVIDIA compatible."
+    }
+  },
+  "training_roadmap": {
+    "sft": {
+      "status": "data_preparation_required",
+      "gate": "Conjunto curado, licencias, anonimización, split de evaluación y revisión docente."
+    },
+    "rl": {
+      "status": "not_started",
+      "gate": "Rúbricas verificables, evaluadores calibrados y pruebas de seguridad; no optimizar solo por puntuación automática."
+    },
+    "mopd": {
+      "status": "not_started",
+      "gate": "Múltiples profesores independientes, trazabilidad de desacuerdos y validación de destilación."
+    }
+  },
+  "governance": {
+    "curriculum_catalog": "read_only",
+    "supabase": "no_changes_without_explicit_authorization",
+    "production": "no_deploy_without_explicit_authorization",
+    "teacher_approval_required": true,
+    "no_automatic_quality_approval": true
+  },
+  "reasoning_control": {
+    "budgets": [
+      "basic",
+      "standard",
+      "high",
+      "deep"
+    ],
+    "automatic_complexity_routing": true,
+    "groq_gpt_oss": {
+      "parameter": "reasoning_effort",
+      "mapping": {
+        "basic": "low",
+        "standard": "medium",
+        "high": "high",
+        "deep": "high"
+      }
+    },
+    "gemini": {
+      "control": "prompt_level_only_in_current_adapter",
+      "provider_specific_thinking_parameter": "not_assumed"
+    },
+    "output_limit": "existing generation limits retained",
+    "approval": "teacher_required"
+  }
+}
