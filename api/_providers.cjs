@@ -90,7 +90,7 @@ async function call(prompt, openAiKey, geminiKey, groqKey, exclude = [], options
               messages: [{ role: 'system', content: 'Responde exclusivamente con JSON válido.' }, { role: 'user', content: sendPrompt }],
               response_format: { type: 'json_object' },
               max_completion_tokens: attempt===1?(options.oversizeMaxOutputTokens||6000):(options.fallbackMaxOutputTokens || options.maxOutputTokens || 8192),
-              ...(mod.startsWith('openai/gpt-oss')?{reasoning_effort:'low'}:{}),
+              ...(mod.startsWith('openai/gpt-oss')?{reasoning_effort:['low','medium','high'].includes(options.reasoningEffort)?options.reasoningEffort:'low'}:{}),
               temperature: 0.4
             })
           });
