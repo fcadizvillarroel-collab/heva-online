@@ -20,13 +20,13 @@ test('coordination review endpoint rejects missing token',async()=>{
  finally{if(previous!==undefined)process.env.HEVA_CHATGPT_ACTION_TOKEN=previous;}
 });
 test('coordination review endpoint rejects unsupported method',async()=>{
- const handler=require('../api/coordination/independent-review.js'),res=response();
- await handler({method:'GET',headers:{}},res);
+ const handler=require('../api/coordination/[action].js'),res=response();
+ await handler({method:'GET',headers:{},query:{action:'independent-review'}},res);
  assert.equal(res.statusCode,405);
 });
 
 test('coordination review endpoint attaches a valid independent ChatGPT review without approving',async()=>{
- const handler=require('../api/coordination/independent-review.js'),res=response();
+ const handler=require('../api/coordination/[action].js'),res=response();
  const previous=process.env.HEVA_CHATGPT_ACTION_TOKEN;process.env.HEVA_CHATGPT_ACTION_TOKEN='test-token-with-at-least-thirty-two-characters';
  const material={versionPedagogica:3,titulo:'Guía EPJA',objetivoAprendizaje:'OA literal',autoriaIA:{proveedor:'gemini',modelo:'modelo-prueba'}};
  const ids=['alineacion','rigor','habilidades','andragogia','accesibilidad','estrategia','evaluacion','fuentes'];
@@ -42,7 +42,7 @@ test('coordination review endpoint attaches a valid independent ChatGPT review w
  }finally{if(previous===undefined)delete process.env.HEVA_CHATGPT_ACTION_TOKEN;else process.env.HEVA_CHATGPT_ACTION_TOKEN=previous;}
 });
 test('coordination review endpoint rejects a ChatGPT-authored material as non-independent',async()=>{
- const handler=require('../api/coordination/independent-review.js'),res=response();
+ const handler=require('../api/coordination/[action].js'),res=response();
  const previous=process.env.HEVA_CHATGPT_ACTION_TOKEN;process.env.HEVA_CHATGPT_ACTION_TOKEN='test-token-with-at-least-thirty-two-characters';
  const material={versionPedagogica:3,autoriaIA:{proveedor:'openai'}};
  try{
@@ -63,7 +63,7 @@ test('HEVA loads the explicit external-review bridge after its local review stud
 });
 
 test('coordination review endpoint rejects incomplete or mixed-provider block provenance',async()=>{
- const handler=require('../api/coordination/independent-review.js');
+ const handler=require('../api/coordination/[action].js');
  const previous=process.env.HEVA_CHATGPT_ACTION_TOKEN;process.env.HEVA_CHATGPT_ACTION_TOKEN='test-token-with-at-least-thirty-two-characters';
  const review={criterios:[],hallazgos:[]};
  try{
