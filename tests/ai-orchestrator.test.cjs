@@ -34,13 +34,14 @@ test('la política conserva Gemini/Groq y no habilita proveedor pagado',()=>{
 
 test('la política no declara Mamba, LatentMoE, MTP o NVFP4 como implementados',()=>{
  const advanced=Engine.resolve({}).advancedInference;
- for(const capability of Object.values(advanced))assert.equal(capability,'provider_capability_required');
+ for(const key of ['mambaAttention','moe','latentMoe','mtp'])assert.equal(advanced[key],'provider_capability_required');
+ assert.equal(advanced.nvfp4,'hardware_and_model_compatibility_required');
 });
 
 test('la instrucción de orquestación exige fuentes y aprobación docente',()=>{
  const prompt=Engine.instruction(Engine.resolve({tipoMaterial:'EVALUACION'},'deep'));
  assert.match(prompt,/OA/);
- assert.match(prompt,/no inventes citas/i);
+ assert.match(prompt,/nunca inventes citas/i);
  assert.match(prompt,/aprobación final siempre corresponde al docente/i);
 });
 
