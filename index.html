@@ -1025,43 +1025,38 @@
       cargarHistorial();
     }
 
-    async function mostrarAuditoriaHEVA() {
+    async function mostrarAuditoriaHEVA(formato='Ambos') {
       const el=document.getElementById('informe-auditoria-heva');
       if(!el)return;
       if(!materialActual){el.textContent='Primero genera un material para revisarlo.';return;}
       try{
-        const report=window.HEVAOffice?.auditExport(materialActual);
+        const report=window.HEVAOffice?.auditExport(materialActual,false,formato);
         if(!report){el.textContent='La auditoría no está disponible en esta versión.';return;}
-        const lines=report.issues.map(i=>'• '+i.code+': '+i.detail);
-        el.textContent='Informe heurístico de calidad'+(report.qualityScore==null?'':' · '+report.qualityScore+'/100')+'\n'+(lines.length?lines.join('\n'):'No se detectaron alertas automáticas. Se recomienda revisión docente.');
+        const lines=report.issues.map(i=>'• '+i.code+' ['+i.level+']: '+i.detail);
+        const extra=[...(report.documentaryEvidence?.issues||[]),...(report.approvalEvidence?.issues||[])].map(i=>'• '+(i.detail||i.code));
+        const score=report.qualityScore==null?'':' · '+report.qualityScore+'/100 (estimación heurística)';
+        el.textContent='Preflight de exportación: '+formato+score+'\\n'+
+          ([...lines,...extra].length?[...lines,...extra].join('\\n'):'No se detectaron alertas automáticas.')+
+          '\\n\\nLa auditoría automática no equivale a aprobación pedagógica. La revisión docente sigue siendo necesaria.';
       }catch(error){el.textContent='No fue posible auditar este material: '+error.message;}
     }
+
     async function exportarWord() {
       if (!materialActual) return;
-      const { Document, Packer, Paragraph, TextRun, HeadingLevel } = docx;
-      const parrafos = [
-        new Paragraph({ alignment: 'center', children: [new TextRun({ text: 'ESCUELA HÉCTOR VALENZUELA CEA — VILLARRICA', bold: true, size: 26, color: '8B2635' })] }),
-        new Paragraph({ alignment: 'center', heading: HeadingLevel.HEADING_1, children: [new TextRun({ text: materialActual.titulo.toUpperCase(), bold: true, size: 24 })] }),
-        new Paragraph({ children: [new TextRun({ text: materialActual.introduccionLectura, size: 22 })] })
-      ];
-      const doc = new Document({ sections: [{ children: parrafos }] });
-      const buffer = await Packer.toBlob(doc);
-      const url = URL.createObjectURL(buffer);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${materialActual.titulo.toLowerCase().replace(/[^a-z0-9]/gi, '_')}.docx`;
-      a.click();
-      URL.revokeObjectURL(url);
+      const office=window.HEVAOffice;
+      if(!office?.word){mostrarAuditoriaHEVA('Word');alert('El exportador Word completo no está disponible. No se generó un documento incompleto.');return;}
+      try{await office.word(materialActual,false);}
+      catch(error){console.error('HEVA Word export:',error);alert('No fue posible exportar el documento Word: '+error.message);}
     }
 
     async function exportarPowerPoint() {
       if (!materialActual) return;
-      const pptx = new PptxGenJS();
-      const s = pptx.addSlide();
-      s.addText(materialActual.titulo, { x: 1, y: 1, fontSize: 24, bold: true, color: '8B2635' });
-      s.addText(materialActual.introduccionLectura.substring(0, 400) + '...', { x: 1, y: 2, fontSize: 16 });
-      pptx.writeFile({ fileName: 'presentacion.pptx' });
+      const office=window.HEVAOffice;
+      if(!office?.powerpoint){mostrarAuditoriaHEVA('PowerPoint');alert('El exportador PowerPoint completo no está disponible. No se generó una presentación incompleta.');return;}
+      try{await office.powerpoint(materialActual,false);}
+      catch(error){console.error('HEVA PowerPoint export:',error);alert('No fue posible exportar la presentación PowerPoint: '+error.message);}
     }
+
   </script>
 <script src="/heva-assessment.js?v=20261130-pauta"></script><script src="/heva-didactics.js?v=20261127-perfiles"></script><script src="/heva-design.js?v=20261127-asistente"></script><script src="/heva-planning.js?v=20261128-practica"></script><script src="/heva-teaching.js?v=20261127-asistente"></script><script src="/heva-pedagogy.js?v=20261130-pauta"></script><script src="/heva-core.js?v=20261130-pauta"></script><script src="/heva-calculation.js"></script><script src="/heva-audit.js?v=20261117-editorial"></script><script src="/heva-skills.js?v=20261115-equilibrio"></script><script src="/heva-studio.js?v=20261130-agentes"></script><script src="/heva-templates.js?v=20261124-editorial-office"></script><script src="/heva-slide-design.js?v=20261128-materiales"></script><script src="/heva-context-assets.js?v=20261117-interiores"></script><script src="/heva-visual-assets.js?v=20261117-editorial"></script><script src="/heva-guide-visuals.js?v=20261126-actividades-fuentes-acceso"></script><script src="/heva-quality-gate.js?v=20261129-piloto"></script><script src="/heva-evidence-gate.js?v=20261119-evidencia"></script><script src="/heva-approval-audit.js?v=20261119-aprobacion"></script><script src="/heva-office.js?v=20261130-agentes"></script><script src="/heva-ui.js?v=20261128-fase3"></script><script src="/heva-pedagogy-ui.js?v=20261130-pauta"></script><script src="/heva-recovery-ui.js?v=20261126-consolidacion"></script><script src="/heva-quality-ui.js?v=20261130-agentes"></script><script src="/heva-sources-ui.js?v=20261130-agentes"></script><script src="/heva-course-workflow.js?v=20261128-fase3"></script><script src="/heva-workflow-ui.js?v=20261130-agentes"></script><script src="/heva-skills-ui.js"></script><script src="/heva-studio-ui.js?v=20261130-agentes"></script><script src="/heva-ux.js"></script><script src="/heva-documentary-ui.js?v=20261122-inventario407"></script><script src="/heva-interactive.js"></script><script src="/experimental/strategy-lab.js"></script><script src="/experimental/integration.js?v=20261115-planificacion"></script><script src="/experimental/strategy-delivery.js?v=20261115-planificacion"></script><script>
 (function(){
