@@ -12,7 +12,7 @@ async function call(prompt, openAiKey, geminiKey, groqKey, exclude = [], options
     rateLimited=true;
     const value=resp.headers?.get?.('retry-after')?.trim();
     if(!value)return;
-    const seconds=/^\d+(?:\.\d+)?$/.test(value)?Number(value):(Date.parse(value)-Date.now())/1000;
+    const seconds=/^\\d+(?:\\.\\d+)?$/.test(value)?Number(value):(Date.parse(value)-Date.now())/1000;
     if(Number.isFinite(seconds))retryAfter=Math.max(retryAfter,Math.min(3600,Math.ceil(seconds)));
   };
   const timeoutFor=provider=>{
@@ -33,7 +33,7 @@ async function call(prompt, openAiKey, geminiKey, groqKey, exclude = [], options
           method: 'POST', signal: AbortSignal.timeout(timeoutFor('gemini')),
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt+(attempt?'\nREINTENTO: entrega el documento COMPLETO como un solo objeto JSON válido, sin comas finales, comentarios ni texto fuera del JSON. Conserva objetivo, secciones y cantidades solicitadas.':'') }] }],
+            contents: [{ parts: [{ text: prompt+(attempt?'\\nREINTENTO: entrega el documento COMPLETO como un solo objeto JSON válido, sin comas finales, comentarios ni texto fuera del JSON. Conserva objetivo, secciones y cantidades solicitadas.':'') }] }],
             generationConfig: {
               temperature: 0.3,
               maxOutputTokens: options.maxOutputTokens || 16384,
@@ -68,10 +68,9 @@ async function call(prompt, openAiKey, geminiKey, groqKey, exclude = [], options
     }
   }
 
-  // Groq es el respaldo gratuito. On 413 retry *once* with a genuinely shorter,
-  // caller-authorized prompt for simple tasks; never repeat the oversized text.
+  // Groq es el respaldo gratuito. Mantener solo IDs vigentes y probados en JSON mode.
   if (groqKey && !exclude.includes('groq')) {
-    const modelosGroq = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b', 'llama-3.1-8b-instant'];
+    const modelosGroq = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'qwen/qwen3.8-27b'];
     const primary=options.fallbackPrompt||prompt;
     const shorter=typeof options.oversizePrompt==='string'?options.oversizePrompt:'';
     const canShrink=shorter.length>=300&&shorter.length<primary.length*0.85;
@@ -90,7 +89,7 @@ async function call(prompt, openAiKey, geminiKey, groqKey, exclude = [], options
               messages: [{ role: 'system', content: 'Responde exclusivamente con JSON válido.' }, { role: 'user', content: sendPrompt }],
               response_format: { type: 'json_object' },
               max_completion_tokens: attempt===1?(options.oversizeMaxOutputTokens||6000):(options.fallbackMaxOutputTokens || options.maxOutputTokens || 8192),
-              ...(mod.startsWith('openai/gpt-oss')?{reasoning_effort:['low','medium','high'].includes(options.reasoningEffort)?options.reasoningEffort:'low'}:{}),
+              ...(['openai/gpt-oss-120b','openai/gpt-oss-20b','qwen/qwen3.8-27b'].includes(mod)?{reasoning_effort:['low','medium','high'].includes(options.reasoningEffort)?options.reasoningEffort:'low'}:{}),
               temperature: 0.4
             })
           });
