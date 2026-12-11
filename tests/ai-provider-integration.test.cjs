@@ -58,3 +58,21 @@ test('si ambos proveedores agotan cuota, el error conserva el código de rate li
   );
  });
 });
+
+test('Groq recorre modelos vigentes y aplica reasoning_effort también a Qwen',async()=>{
+ const attempted=[];
+ await withFetch(async(url,init)=>{
+  const body=JSON.parse(init.body);
+  attempted.push(body.model);
+  if(body.model!=='qwen/qwen3.8-27b')return jsonResponse(404,{error:{message:'model unavailable'}});
+  assert.equal(body.reasoning_effort,'high');
+  return jsonResponse(200,{choices:[{finish_reason:'stop',message:{content:'{"titulo":"Qwen de respaldo"}'}}]});
+ },async()=>{
+  const result=await call('Prompt de respaldo','','','groq-test-key',[],{reasoningEffort:'high'});
+  assert.equal(result.provider,'groq');
+  assert.equal(result.model,'qwen/qwen3.8-27b');
+  assert.deepEqual(result.value,{titulo:'Qwen de respaldo'});
+  assert.deepEqual(attempted,['openai/gpt-oss-120b','openai/gpt-oss-20b','qwen/qwen3.8-27b']);
+  assert(!attempted.includes('llama-3.1-8b-instant'),'No debe invocarse el modelo retirado del fallback.');
+ });
+});
