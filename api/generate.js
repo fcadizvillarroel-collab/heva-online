@@ -228,7 +228,7 @@ Responde ÚNICAMENTE en JSON:
     const compactFallback=CompactPrompt.build(plan,Pedagogy,{estrategiasLaboratorioActivas:estrategiasLab.length>0});
     const metadata = {objetivoAprendizaje,asignatura,nivel,marcoCurricular,temaEspecifico,tipoMaterial,estrategiaDidactica:Pedagogy.strategy(estrategiaDidactica).name};
     let author=reanudarBorrador?.autor;
-    const draft = async (prompt,allowCompact=false) => { const r = await call(prompt,OPENAI_API_KEY,GEMINI_API_KEY,GROQ_API_KEY,[],{deadline:generationDeadline,oversizePrompt:typeof allowCompact==='string'?allowCompact:allowCompact?compactFallback:undefined,oversizeMaxOutputTokens:6000}); author={proveedor:r.provider,modelo:r.model,fecha:new Date().toISOString()}; return r.value; };
+    const draft = async (prompt,allowCompact=false) => { const r = await call(prompt,OPENAI_API_KEY,GEMINI_API_KEY,GROQ_API_KEY,[],{deadline:generationDeadline,reasoningEffort:reasoningPolicy.reasoningEffort,oversizePrompt:typeof allowCompact==='string'?allowCompact:allowCompact?compactFallback:undefined,oversizeMaxOutputTokens:6000}); author={proveedor:r.provider,modelo:r.model,fecha:new Date().toISOString()}; return r.value; };
     const normalize = raw => {
       const normalized=Pedagogy.normalizeStrategyPlan(raw,plan);
       const counted=Pedagogy.enforceRequestedCounts(normalized,plan);
@@ -249,7 +249,7 @@ Responde ÚNICAMENTE en JSON:
       let repairProvider;
       try{
         const fixed=await repair(material,plan,issues,check,async prompt=>{
-          const response=await call(prompt,OPENAI_API_KEY,GEMINI_API_KEY,GROQ_API_KEY,[],{deadline:generationDeadline,maxOutputTokens:2200,fallbackMaxOutputTokens:2200});
+          const response=await call(prompt,OPENAI_API_KEY,GEMINI_API_KEY,GROQ_API_KEY,[],{deadline:generationDeadline,reasoningEffort:reasoningPolicy.reasoningEffort,maxOutputTokens:2200,fallbackMaxOutputTokens:2200});
           repairProvider=response.provider;
           return response.value;
         });
@@ -281,7 +281,7 @@ Responde ÚNICAMENTE en JSON:
         const selected=Pedagogy.strategy(estrategiaDidactica);
         const summary=(material.diapositivas||[]).map((d,i)=>({numero:i+1,titulo:d.titulo,contenido:String(Array.isArray(d.contenido)?d.contenido.join(' '):d.contenido||'').slice(0,420)}));
         const repairPrompt='Devuelve SOLO un objeto JSON con planEstrategia. Estrategia obligatoria: '+selected.id+' ('+selected.name+'). Objetivo: '+objetivoAprendizaje+'. Tema: '+temaEspecifico+'. Diapositivas existentes: '+JSON.stringify(summary)+'. Completa los cuatro campos habilidadCentral, aplicacionConcreta, evidenciaEsperada, retroalimentacionDocente con textos específicos y verificables respecto de las diapositivas; no inventes actividades. Forma: {"planEstrategia":{"id":"'+selected.id+'","habilidadCentral":"...","aplicacionConcreta":"...","evidenciaEsperada":"...","retroalimentacionDocente":"..."}}';
-        const response=await call(repairPrompt,OPENAI_API_KEY,GEMINI_API_KEY,GROQ_API_KEY,[],{deadline:generationDeadline,maxOutputTokens:900});
+        const response=await call(repairPrompt,OPENAI_API_KEY,GEMINI_API_KEY,GROQ_API_KEY,[],{deadline:generationDeadline,reasoningEffort:reasoningPolicy.reasoningEffort,maxOutputTokens:900});
         if(response.value?.planEstrategia&&typeof response.value.planEstrategia==='object'){
           const candidate=normalize({...material,planEstrategia:response.value.planEstrategia});
           const candidateIssues=check(candidate);
