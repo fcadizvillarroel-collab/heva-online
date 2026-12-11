@@ -53,3 +53,21 @@ test('la interfaz ofrece control explícito del presupuesto de razonamiento y lo
  assert.ok(html.includes('value="deep"'));
  assert.ok(html.includes("presupuestoRazonamientoHEVA: document.getElementById('heva-reasoning-budget')?.value || 'auto'"));
 });
+
+test('Model Lab exige revisión docente, derechos y ausencia de datos personales',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const schema=JSON.parse(fs.readFileSync(path.join(__dirname,'..','config/model-lab-example.schema.json'),'utf8'));
+ assert.ok(schema.required.includes('teacher_review'));
+ assert.equal(schema.properties.privacy.properties.contains_student_personal_data.const,false);
+ assert.equal(schema.properties.privacy.properties.anonymization_checked.const,true);
+ assert.ok(schema.properties.rights.required.includes('license_or_permission'));
+});
+
+test('la rúbrica de evaluación suma 100 y mantiene barreras críticas',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const rubric=JSON.parse(fs.readFileSync(path.join(__dirname,'..','config/heva-model-lab-reward.v1.json'),'utf8'));
+ assert.equal(rubric.dimensions.reduce((sum,x)=>sum+x.weight,0),100);
+ assert.ok(rubric.hard_gates.includes('invented_OA_or_curricular_code'));
+ assert.ok(rubric.rules.some(x=>x.includes('never overrides a hard gate')));
+ assert.equal(rubric.approval,'teacher_required');
+});
