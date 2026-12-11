@@ -3,10 +3,12 @@ const assert=require('node:assert/strict');
 const Engine=require('../lib/ai-orchestrator.cjs');
 
 test('el motor asigna presupuesto automático determinista según complejidad',()=>{
- assert.equal(Engine.resolve({tipoMaterial:'GUIA'},'auto').budget,'basic');
+ assert.equal(Engine.resolve({tipoMaterial:'GUIA'},'auto').budget,'standard');
  assert.equal(Engine.resolve({tipoMaterial:'EVALUACION'},'auto').budget,'standard');
+ assert.equal(Engine.resolve({tipoMaterial:'GUIA'},'auto').reasoningEffort,'medium');
  assert.equal(Engine.resolve({tipoMaterial:'PRESENTACION',planIntegrado:{slots:[1]},disenoPedagogico:{profundidad:'alta'},textoReferencia:'fuente',documentosBase:['x'],cantAlternativas:8,cantDesarrollo:4},'auto').budget,'deep');
  assert.equal(typeof Engine.complexityScore({tipoMaterial:'EVALUACION'}),'number');
+ assert.equal(Engine.resolve({tipoMaterial:'GUIA'},'basic').budget,'basic');
 });
 
 test('el presupuesto explícito prevalece sobre el automático',()=>{
