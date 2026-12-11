@@ -1,0 +1,244 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://heva-online.vercel.app/schemas/model-lab-example.v1.json",
+  "title": "HEVA Model Lab Example v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "example_id",
+    "task",
+    "audience",
+    "curriculum",
+    "input",
+    "target_output",
+    "provenance",
+    "rights",
+    "privacy",
+    "teacher_review",
+    "dataset_split"
+  ],
+  "properties": {
+    "example_id": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 120
+    },
+    "task": {
+      "enum": [
+        "GUIA",
+        "EVALUACION",
+        "PRESENTACION",
+        "PLANIFICACION",
+        "TALLER",
+        "REVISION",
+        "CORRECCION"
+      ]
+    },
+    "audience": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 300
+    },
+    "curriculum": {
+      "type": "object",
+      "required": [
+        "framework",
+        "objective_text"
+      ],
+      "properties": {
+        "framework": {
+          "type": "string"
+        },
+        "objective_text": {
+          "type": "string"
+        },
+        "objective_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "catalog_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": [
+        "prompt",
+        "constraints"
+      ],
+      "properties": {
+        "prompt": {
+          "type": "string",
+          "minLength": 1
+        },
+        "constraints": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "target_output": {
+      "type": "object",
+      "required": [
+        "content"
+      ],
+      "properties": {
+        "content": {
+          "type": "string",
+          "minLength": 1
+        },
+        "format": {
+          "type": "string"
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "source_type",
+        "source_reference",
+        "content_sha256"
+      ],
+      "properties": {
+        "source_type": {
+          "enum": [
+            "teacher_created",
+            "teacher_corrected",
+            "public_source",
+            "licensed_source"
+          ]
+        },
+        "source_reference": {
+          "type": "string"
+        },
+        "content_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "model_providers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "rights": {
+      "type": "object",
+      "required": [
+        "license_or_permission",
+        "commercial_training_allowed"
+      ],
+      "properties": {
+        "license_or_permission": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commercial_training_allowed": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "privacy": {
+      "type": "object",
+      "required": [
+        "contains_student_personal_data",
+        "anonymization_checked"
+      ],
+      "properties": {
+        "contains_student_personal_data": {
+          "const": false
+        },
+        "anonymization_checked": {
+          "const": true
+        },
+        "reviewer_notes": {
+          "type": "string"
+        }
+      }
+    },
+    "teacher_review": {
+      "type": "object",
+      "required": [
+        "status",
+        "reviewer_role",
+        "reviewed_at",
+        "dimensions"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "approved_for_training",
+            "rejected",
+            "needs_revision"
+          ]
+        },
+        "reviewer_role": {
+          "const": "teacher"
+        },
+        "reviewed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "dimensions": {
+          "type": "object",
+          "required": [
+            "curricular",
+            "disciplinary",
+            "epja_andragogy",
+            "accessibility_dua",
+            "pedagogy",
+            "assessment",
+            "traceability",
+            "document_quality"
+          ],
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "score",
+              "evidence"
+            ],
+            "properties": {
+              "score": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 4
+              },
+              "evidence": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "dataset_split": {
+      "enum": [
+        "train",
+        "validation",
+        "test"
+      ]
+    },
+    "exclusion_reason": {
+      "type": "string"
+    }
+  }
+}
