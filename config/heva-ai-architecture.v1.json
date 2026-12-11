@@ -78,5 +78,29 @@
     "production": "no_deploy_without_explicit_authorization",
     "teacher_approval_required": true,
     "no_automatic_quality_approval": true
+  },
+  "reasoning_control": {
+    "budgets": [
+      "basic",
+      "standard",
+      "high",
+      "deep"
+    ],
+    "automatic_complexity_routing": true,
+    "groq_gpt_oss": {
+      "parameter": "reasoning_effort",
+      "mapping": {
+        "basic": "low",
+        "standard": "medium",
+        "high": "high",
+        "deep": "high"
+      }
+    },
+    "gemini": {
+      "control": "prompt_level_only_in_current_adapter",
+      "provider_specific_thinking_parameter": "not_assumed"
+    },
+    "output_limit": "existing generation limits retained",
+    "approval": "teacher_required"
   }
 }
