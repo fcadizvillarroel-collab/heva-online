@@ -545,6 +545,25 @@ function auditExport(m,teacher=false,format){
  // Use actual PPT preview elements, rather than assumed section properties,
  // to avoid false visual-coverage warnings for editable charts and diagrams.
  const plannedPages=presentationPages(material,teacher);
+ const packageIntegrity = {
+  powerpoint: (format==='PowerPoint'||format==='Ambos') && root.HEVADocumentPackageQuality
+   ? root.HEVADocumentPackageQuality.auditPackage({
+      mode:'separate',
+      documents:[{
+       id:'presentacion-exportada',
+       type:'PRESENTACION',
+       title:material.titulo||'Presentación HEVA',
+       pageCount:plannedPages.length+1,
+       pages:Array.from({length:plannedPages.length+1},(_,i)=>({
+        printedPage:i+1,printedTotal:plannedPages.length+1,physicalPage:i+1
+       }))
+      }]
+     })
+   : null,
+  word: (format==='Word'||format==='Ambos')
+   ? {status:'not_verifiable',reason:'La paginación física del DOCX depende del motor de Word/LibreOffice y no se calcula antes de renderizar el archivo.'}
+   : null
+ };
  let renderedVisuals=[];
  try{renderedVisuals=preview(material,teacher).pages.slice(1).map(page=>({image:page.elements.some(e=>e.kind==='image'),chart:page.elements.some(e=>e.kind==='chart'),diagram:page.visualKind==='diagram'||page.visualKind==='dialogue',visualKind:page.visualKind||null}));}
  catch{renderedVisuals=plannedPages.map(p=>({image:!!p.image,chart:!!p.chart,diagram:!!p.diagram}));}
@@ -567,6 +586,6 @@ function auditExport(m,teacher=false,format){
  const declaredDocumentary=[material.imagenGuiaHEVA,...(Array.isArray(material.diapositivas)?material.diapositivas.map(d=>d?.imagenHEVA):[]),...(Array.isArray(material.recursosDocumentalesVisuales)?material.recursosDocumentalesVisuales:[])]
   .filter(v=>v&&typeof v==='object'&&(v.documentary===true||v.sourceUrl||v.fuenteDocumental))
   .map(v=>({id:v.id||'',documentary:v.documentary===true,sourceUrl:v.sourceUrl||'',fuenteDocumental:v.fuenteDocumental||''}));
- const sectionData=isPresentation&&Array.isArray(material.diapositivas)?material.diapositivas.map(d=>({title:d.titulo||'',text:slideText(d.contenido)})):blocks.map(b=>({title:b.title,text:b.text})); const q=root.HEVAQualityGate?.inspect({material,sections:sectionData,visuals:renderedVisuals}); if(q)for(const issue of q.issues)issues.push({level:'warning',code:issue.code,detail:issue.detail}); const evidence=root.HEVAEvidenceGate?.inspect({material,sections:sectionData,visuals:[...renderedVisuals,...declaredDocumentary]}); if(evidence)for(const issue of evidence.issues)issues.push({level:'warning',code:issue.code,detail:issue.detail}); const approval=root.HEVAApprovalAudit?.review({material,sections:sectionData,visuals:renderedVisuals}); if(approval)for(const issue of approval.issues)issues.push({level:'warning',code:issue.code,detail:issue.detail}); return {estimatedSlides:slides,issues,qualityScore:q?.score??null,qualityScoreIsHeuristic:true,pedagogicallyApproved:approval?approval.aprobado:false,documentaryEvidence:evidence||null,approvalEvidence:approval||null,wordAndPowerpointShareContent:true};
+ const sectionData=isPresentation&&Array.isArray(material.diapositivas)?material.diapositivas.map(d=>({title:d.titulo||'',text:slideText(d.contenido)})):blocks.map(b=>({title:b.title,text:b.text})); const q=root.HEVAQualityGate?.inspect({material,sections:sectionData,visuals:renderedVisuals}); if(q)for(const issue of q.issues)issues.push({level:'warning',code:issue.code,detail:issue.detail}); const evidence=root.HEVAEvidenceGate?.inspect({material,sections:sectionData,visuals:[...renderedVisuals,...declaredDocumentary]}); if(evidence)for(const issue of evidence.issues)issues.push({level:'warning',code:issue.code,detail:issue.detail}); const approval=root.HEVAApprovalAudit?.review({material,sections:sectionData,visuals:renderedVisuals}); if(approval)for(const issue of approval.issues)issues.push({level:'warning',code:issue.code,detail:issue.detail}); return {estimatedSlides:slides,issues,packageIntegrity,qualityScore:q?.score??null,qualityScoreIsHeuristic:true,pedagogicallyApproved:approval?approval.aprobado:false,documentaryEvidence:evidence||null,approvalEvidence:approval||null,wordAndPowerpointShareContent:true};
 }
 root.HEVAOffice={word,powerpoint,download,auditExport,preview,presentationPages,paginatePresentation,classifySlide,wordPurpose};})(typeof globalThis!=='undefined'?globalThis:this);
