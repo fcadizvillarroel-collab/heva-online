@@ -15,7 +15,7 @@
 
 `captura autorizada → anonimización → revisión de derechos → revisión docente → validación de esquema → deduplicación por hash → partición → evaluación`
 
-El esquema `config/model-lab-example.schema.json` impone privacidad sin datos personales de estudiantes, derechos declarados y revisión docente. El contrato de recompensa `config/heva-model-lab-reward.v1.json` define dimensiones y barreras críticas; permanece inactivo hasta una validación pedagógica y jurídica.
+El esquema `config/model-lab-example.schema.json` impone privacidad sin datos personales de estudiantes, derechos declarados y revisión docente. El validador `lib/model-lab-governance.cjs` verifica elegibilidad, huella SHA-256 del contenido, autorización de entrenamiento, evidencia de las ocho dimensiones y fugas entre particiones. El contrato de recompensa `config/heva-model-lab-reward.v1.json` define dimensiones y barreras críticas; permanece inactivo hasta una validación pedagógica y jurídica.
 
 ## SFT
 
