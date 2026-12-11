@@ -12,7 +12,7 @@ async function call(prompt, openAiKey, geminiKey, groqKey, exclude = [], options
     rateLimited=true;
     const value=resp.headers?.get?.('retry-after')?.trim();
     if(!value)return;
-    const seconds=/^\\d+(?:\\.\\d+)?$/.test(value)?Number(value):(Date.parse(value)-Date.now())/1000;
+    const seconds=/^\d+(?:\.\d+)?$/.test(value)?Number(value):(Date.parse(value)-Date.now())/1000;
     if(Number.isFinite(seconds))retryAfter=Math.max(retryAfter,Math.min(3600,Math.ceil(seconds)));
   };
   const timeoutFor=provider=>{
@@ -33,7 +33,7 @@ async function call(prompt, openAiKey, geminiKey, groqKey, exclude = [], options
           method: 'POST', signal: AbortSignal.timeout(timeoutFor('gemini')),
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
           body: JSON.stringify({
-            contents: [{ parts: [{ text: prompt+(attempt?'\\nREINTENTO: entrega el documento COMPLETO como un solo objeto JSON válido, sin comas finales, comentarios ni texto fuera del JSON. Conserva objetivo, secciones y cantidades solicitadas.':'') }] }],
+            contents: [{ parts: [{ text: prompt+(attempt?'\nREINTENTO: entrega el documento COMPLETO como un solo objeto JSON válido, sin comas finales, comentarios ni texto fuera del JSON. Conserva objetivo, secciones y cantidades solicitadas.':'') }] }],
             generationConfig: {
               temperature: 0.3,
               maxOutputTokens: options.maxOutputTokens || 16384,
