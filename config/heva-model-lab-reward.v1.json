@@ -1,0 +1,68 @@
+{
+  "rubric_id": "HEVA_MODEL_LAB_REWARD_v1",
+  "version": "1.0.0",
+  "status": "proposal_not_active",
+  "dimensions": [
+    {
+      "id": "curricular_alignment",
+      "weight": 25,
+      "minimum": 3
+    },
+    {
+      "id": "disciplinary_accuracy",
+      "weight": 20,
+      "minimum": 3
+    },
+    {
+      "id": "assessment_validity",
+      "weight": 15,
+      "minimum": 3
+    },
+    {
+      "id": "epja_andragogy",
+      "weight": 10,
+      "minimum": 3
+    },
+    {
+      "id": "accessibility_dua",
+      "weight": 10,
+      "minimum": 3
+    },
+    {
+      "id": "pedagogical_progression",
+      "weight": 10,
+      "minimum": 3
+    },
+    {
+      "id": "source_traceability",
+      "weight": 5,
+      "minimum": 3
+    },
+    {
+      "id": "document_consistency",
+      "weight": 5,
+      "minimum": 3
+    }
+  ],
+  "scale": {
+    "0": "incorrect_or_absent",
+    "1": "major_defect",
+    "2": "partial_or_uncertain",
+    "3": "meets_standard_with_evidence",
+    "4": "strong_and_transferable"
+  },
+  "hard_gates": [
+    "invented_OA_or_curricular_code",
+    "uncorroborated_factual_claim_presented_as_verified",
+    "invalid_answer_key_or_unusable_rubric",
+    "student_personal_data_or_unlicensed_material",
+    "material_changes_learning_objective_without_authorization"
+  ],
+  "rules": [
+    "A heuristic alert is not a verified defect and cannot be used as a reward penalty without corroboration.",
+    "A weighted score never overrides a hard gate.",
+    "The score is a research/evaluation signal, not teacher approval.",
+    "Only teacher-approved, rights-cleared, privacy-checked records may enter training."
+  ],
+  "approval": "teacher_required"
+}
