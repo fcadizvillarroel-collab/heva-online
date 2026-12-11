@@ -71,3 +71,12 @@ test('la rúbrica de evaluación suma 100 y mantiene barreras críticas',()=>{
  assert.ok(rubric.rules.some(x=>x.includes('never overrides a hard gate')));
  assert.equal(rubric.approval,'teacher_required');
 });
+
+test('el presupuesto llega a modelos Groq GPT-OSS compatibles y el expediente conserva huella estable',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const provider=fs.readFileSync(path.join(__dirname,'..','api/_providers.cjs'),'utf8');
+ const generator=fs.readFileSync(path.join(__dirname,'..','api/generate.js'),'utf8');
+ assert.ok(provider.includes('options.reasoningEffort'));
+ assert.ok(provider.includes('reasoning_effort:'));
+ assert.ok(generator.indexOf('material.orquestacionIAHEVA=')<generator.indexOf('material.controlCalidadPermanente=PermanentQuality.build(material)'));
+});
