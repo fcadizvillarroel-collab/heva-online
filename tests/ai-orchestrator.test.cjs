@@ -80,3 +80,18 @@ test('el presupuesto llega a modelos Groq GPT-OSS compatibles y el expediente co
  assert.ok(provider.includes('reasoning_effort:'));
  assert.ok(generator.indexOf('material.orquestacionIAHEVA=')<generator.indexOf('material.controlCalidadPermanente=PermanentQuality.build(material)'));
 });
+
+test('la versión accesible activa explícitamente especialistas de accesibilidad y evaluación',()=>{
+ const {resolve}=require('../lib/ai-orchestrator.cjs');
+ const policy=resolve({tipoMaterial:'ACCESIBLE'},'auto');
+ assert.ok(policy.experts.some(x=>x.id==='accessibility'));
+ assert.ok(policy.experts.some(x=>x.id==='assessment'));
+});
+
+test('la llamada de reintento de revisión no duplica propiedades del presupuesto',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const source=fs.readFileSync(path.join(__dirname,'..','api/review.js'),'utf8');
+ const retry=source.slice(source.indexOf('result=await call(reviewPrompt+'));
+ const match=retry.match(/reasoningEffort:reviewPolicy\.reasoningEffort/g)||[];
+ assert.equal(match.length,1);
+});
