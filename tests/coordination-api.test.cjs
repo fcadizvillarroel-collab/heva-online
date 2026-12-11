@@ -74,3 +74,13 @@ test('coordination review endpoint rejects incomplete or mixed-provider block pr
   }
  }finally{if(previous===undefined)delete process.env.HEVA_CHATGPT_ACTION_TOKEN;else process.env.HEVA_CHATGPT_ACTION_TOKEN=previous;}
 });
+
+test('HEVA AI architecture endpoint exposes capability limits without claiming unverified features',async()=>{
+ const handler=require('../api/coordination/ai-architecture.js'),res=response();
+ await handler({method:'GET',headers:{}},res);
+ assert.equal(res.statusCode,200);
+ assert.equal(res.body.architecture.architecture_id,'heva_ai_orchestration');
+ assert.equal(res.body.architecture.current_runtime.paid_provider.enabled_by_default,false);
+ assert.equal(res.body.runtime.capabilityPolicy.includes('No inferir arquitectura'),true);
+ assert.equal(res.body.architecture.advanced_inference.latent_moe.status,'not_implemented_in_HEVA');
+});
