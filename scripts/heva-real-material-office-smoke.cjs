@@ -28,6 +28,7 @@ function check(name,data){report.checks.push({name,...data});console.log('REAL_O
   const plan=await read('types/planificacion-material.json');
   assert.equal(ppt.tipoMaterial,'PRESENTACION');
   assert.ok(Array.isArray(ppt.diapositivas)&&ppt.diapositivas.length>0,'La presentación debe contener al menos una diapositiva.');
+  assert.ok(Array.isArray(exam.preguntasAlternativas)&&exam.preguntasAlternativas.length>0,'La evaluación debe contener preguntas alternativas verificables.');
   for(const m of [ppt,exam,guide,workshop,plan]){
    assert.equal(m.versionPedagogica,3);
    assert.ok(['gemini','groq'].includes(String(m.autoriaIA?.proveedor||'').toLowerCase()),'Proveedor no reconocido en '+m.tipoMaterial);
@@ -37,11 +38,11 @@ function check(name,data){report.checks.push({name,...data});console.log('REAL_O
   // Exercise the SAME key rebalancing routine used by HEVA, on the real
   // four-item Gemini test. Never change the true answer or silently invent it.
   const adjusted=JSON.parse(JSON.stringify(exam));
-  const originalAnswers=(exam.preguntasAlternativas||[]).map(q=>q.alternativas?.find(a=>a.letra===q.claveCorrecta)?.texto);
+  const originalAnswers=exam.preguntasAlternativas.map(q=>q.alternativas?.find(a=>a.letra===q.claveCorrecta)?.texto);
   const balance=(adjusted.preguntasAlternativas||[]).length>=4?Skills.balanceKeys(adjusted,()=>0.37):{status:'diagnostico_no_aplicable_muestra_pequena',changed:0,blockedRefs:[]};
   const counts=(adjusted.preguntasAlternativas||[]).length>=4?H.distribution(adjusted):{balanced:null};
-  const answersPreserved=(adjusted.preguntasAlternativas||[]).every((q,i)=>
-   q.alternativas.find(a=>a.letra===q.claveCorrecta)?.texto===originalAnswers[i]);
+  const answersPreserved=adjusted.preguntasAlternativas.every((q,i)=>
+   q.alternativas?.find(a=>a.letra===q.claveCorrecta)?.texto===originalAnswers[i]);
   check('claves_reales',{antes:exam.preguntasAlternativas.map(q=>q.claveCorrecta),despues:adjusted.preguntasAlternativas.map(q=>q.claveCorrecta),
     status:balance.status,changed:balance.changed||0,balanced:counts.balanced,answersPreserved,
     blocked:balance.blockedRefs||[]});
@@ -82,7 +83,8 @@ function check(name,data){report.checks.push({name,...data});console.log('REAL_O
    assert.ok(zipList(filename).includes('word/document.xml'));
    const text=xml(filename,'word/document.xml');
    const expectedTitle=norm(m.titulo||m.nombre||'');
-   assert.ok(norm(text).includes(expectedTitle)||norm(text).length>80,'Word '+name+' no conserva contenido identificable del material.');
+   const hasIdentifiableTitle=expectedTitle.length>=5&&norm(text).includes(expectedTitle);
+   assert.ok(hasIdentifiableTitle||norm(text).length>80,'Word '+name+' no conserva contenido identificable del material.');
    assert.ok(!text.includes('PAUTA DOCENTE · USO EXCLUSIVO'),'Pauta reservada visible en Word estudiante '+name);
    if(name==='evaluacion'&&(adjusted.preguntasAlternativas||[]).length){
     const first=adjusted.preguntasAlternativas[0];
@@ -90,7 +92,7 @@ function check(name,data){report.checks.push({name,...data});console.log('REAL_O
     if(answerText)assert.ok(!text.includes(answerText),'La explicación correcta aparece en la prueba de estudiantes');
     if(first.enunciado)assert.ok(text.includes(first.enunciado.slice(0,Math.min(23,first.enunciado.length))),'Falta el enunciado real de pregunta');
    }
-   check('docx_'+name,{bytes:(await fs.stat(filename)).size,pedagogicalSource:'Gemini original',
+   check('docx_'+name,{bytes:(await fs.stat(filename)).size,pedagogicalSource:m.autoriaIA.proveedor,
     qa:'estructura OOXML y privacidad de pauta'});
   }
   const final={...report,conclusion:'generacion_y_exportaciones_reales_verificadas_tecnicamente',
