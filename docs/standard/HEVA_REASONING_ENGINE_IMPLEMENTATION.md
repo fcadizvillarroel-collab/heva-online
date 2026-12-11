@@ -23,7 +23,7 @@ Son roles de razonamiento coordinados en una solicitud; no se presentan falsamen
 
 ## 3. Presupuesto de razonamiento
 
-`auto` calcula complejidad a partir del tipo de material, diseño pedagógico, integración, fuentes, apoyos y volumen de evaluación. El usuario/cliente también puede solicitar `basic`, `standard`, `high` o `deep`. La política no eleva cuotas ni garantiza que el proveedor obedezca exactamente una profundidad interna. En esta primera integración el presupuesto se expresa como instrucción y metadato; no se inventa un parámetro propietario de Gemini/Groq.
+`auto` calcula complejidad a partir del tipo de material, diseño pedagógico, integración, fuentes, apoyos y volumen de evaluación. El usuario/cliente también puede solicitar `basic`, `standard`, `high` o `deep`. La política no eleva cuotas ni garantiza que el proveedor obedezca exactamente una profundidad interna. Para los modelos Groq GPT-OSS se pasa el parámetro documentado `reasoning_effort` (low/medium/high); para Gemini, en esta integración, el nivel se expresa mediante instrucciones y metadatos, sin inventar un parámetro de pensamiento no verificado.
 
 ## 4. Capacidades de inferencia avanzada
 
