@@ -1,8 +1,5 @@
 name: HEVA exportación de materiales reales Gemini
 on:
-  push:
-    branches:
-      - qa/real-material-export-20261124
   workflow_dispatch:
     inputs:
       ppt_artifact_id:
@@ -34,9 +31,12 @@ jobs:
       - name: Descargar SOLO artefactos de ensayos reales anteriores
         env:
           GH_TOKEN: ${{ github.token }}
-          PPT_ARTIFACT: ${{ inputs.ppt_artifact_id || '14887319620' }}
-          TYPES_ARTIFACT: ${{ inputs.types_artifact_id || '14888667209' }}
+          PPT_ARTIFACT: ${{ inputs.ppt_artifact_id }}
+          TYPES_ARTIFACT: ${{ inputs.types_artifact_id }}
         run: |
+          set -euo pipefail
+          [[ "$PPT_ARTIFACT" =~ ^[0-9]+$ ]] || { echo 'ppt_artifact_id inválido'; exit 1; }
+          [[ "$TYPES_ARTIFACT" =~ ^[0-9]+$ ]] || { echo 'types_artifact_id inválido'; exit 1; }
           mkdir -p qa-source/ppt qa-source/types
           gh api "repos/fcadizvillarroel-collab/heva-online/actions/artifacts/${PPT_ARTIFACT}/zip" > /tmp/heva-real-ppt.zip
           gh api "repos/fcadizvillarroel-collab/heva-online/actions/artifacts/${TYPES_ARTIFACT}/zip" > /tmp/heva-real-types.zip
