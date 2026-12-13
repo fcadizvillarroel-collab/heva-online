@@ -1,0 +1,66 @@
+name: HEVA Office visual rendering
+
+on:
+  push:
+    branches:
+      - quality/document-package-integrity
+    paths:
+      - "docs/evidencias/heva-ppt-taller/**"
+      - ".github/workflows/heva-office-visual-render.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-office-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout branch under review
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Install LibreOffice and PDF inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-impress poppler-utils
+          libreoffice --version
+          pdfinfo -v
+
+      - name: Convert committed DOCX and PPTX evidence to PDF
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/heva-office-visual"
+          mkdir -p "$OUT"
+          INPUTS=(
+            "docs/evidencias/heva-ppt-taller/taller-corregido.docx"
+            "docs/evidencias/heva-ppt-taller/taller-corregido.pptx"
+          )
+          for file in "${INPUTS[@]}"; do
+            test -s "$file"
+            libreoffice -env:UserInstallation="file://$RUNNER_TEMP/lo-profile-$RANDOM" --headless --convert-to pdf --outdir "$OUT" "$file"
+          done
+          shopt -s nullglob
+          PDFs=("$OUT"/*.pdf)
+          test "${#PDFs[@]}" -eq 2
+          for pdf in "${PDFs[@]}"; do
+            pages=$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')
+            test -n "$pages"
+            test "$pages" -gt 0
+            printf '%s pages=%s\n' "$(basename "$pdf")" "$pages" >> "$OUT/render-manifest.txt"
+            mkdir -p "$OUT/$(basename "${pdf%.pdf}")-pages"
+            pdftoppm -jpeg -r 110 "$pdf" "$OUT/$(basename "${pdf%.pdf}")-pages/page" >/dev/null 2>&1
+          done
+          cat "$OUT/render-manifest.txt"
+
+      - name: Upload PDFs, page previews and render manifest
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: heva-office-visual-render
+          path: ${{ runner.temp }}/heva-office-visual/
+          retention-days: 14
+          if-no-files-found: error
