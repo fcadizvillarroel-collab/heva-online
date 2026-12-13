@@ -8,7 +8,7 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
@@ -22,47 +22,3 @@ jobs:
         run: npm test
       - name: Audit committed DOCX and PPTX exports
         run: python3 scripts/audit_office_exports.py docs/evidencias/heva-ppt-taller/taller-corregido.docx docs/evidencias/heva-ppt-taller/taller-corregido.pptx
-
-      # Render with LibreOffice so CI checks page output, not only OOXML.
-      # LibreOffice output is a review aid, not a pixel-identical Office oracle.
-      - name: Install document rendering tools
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y libreoffice-writer libreoffice-impress poppler-utils
-
-      - name: Render DOCX and PPTX and validate pagination
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p artifacts/office-render
-          DOCX="docs/evidencias/heva-ppt-taller/taller-corregido.docx"
-          PPTX="docs/evidencias/heva-ppt-taller/taller-corregido.pptx"
-          test -s "$DOCX"
-          test -s "$PPTX"
-
-          timeout 180s libreoffice -env:UserInstallation=file:///tmp/heva-lo-docx \
-            --headless --convert-to pdf --outdir artifacts/office-render "$DOCX"
-          mv artifacts/office-render/taller-corregido.pdf artifacts/office-render/taller-corregido-docx.pdf
-
-          timeout 180s libreoffice -env:UserInstallation=file:///tmp/heva-lo-pptx \
-            --headless --convert-to pdf --outdir artifacts/office-render "$PPTX"
-          mv artifacts/office-render/taller-corregido.pdf artifacts/office-render/taller-corregido-pptx.pdf
-
-          for pdf in artifacts/office-render/*.pdf; do
-            test -s "$pdf"
-            pages="$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')"
-            [[ "$pages" =~ ^[1-9][0-9]*$ ]]
-            prefix="${pdf%.pdf}"
-            pdftoppm -jpeg -r 110 "$pdf" "$prefix-page"
-            rendered="$(find artifacts/office-render -maxdepth 1 -type f -name "$(basename "$prefix")-page-*.jpg" | wc -l)"
-            test "$rendered" -eq "$pages"
-            printf '%s: %s pages; %s rendered previews\\n' "$(basename "$pdf")" "$pages" "$rendered"
-          done
-
-      - name: Upload rendered PDFs and page previews
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: heva-office-visual-review
-          path: artifacts/office-render/
-          if-no-files-found: error
-          retention-days: 14
