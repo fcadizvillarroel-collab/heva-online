@@ -34,19 +34,16 @@ jobs:
         run: |
           set -euo pipefail
           OUT="$RUNNER_TEMP/heva-office-visual"
-          mkdir -p "$OUT"
-          INPUTS=(
-            "docs/evidencias/heva-ppt-taller/taller-corregido.docx"
-            "docs/evidencias/heva-ppt-taller/taller-corregido.pptx"
-          )
-          for file in "${INPUTS[@]}"; do
-            test -s "$file"
-            libreoffice -env:UserInstallation="file://$RUNNER_TEMP/lo-profile-$RANDOM" --headless --convert-to pdf --outdir "$OUT" "$file"
-          done
-          shopt -s nullglob
-          PDFs=("$OUT"/*.pdf)
-          test "${#PDFs[@]}" -eq 2
-          for pdf in "${PDFs[@]}"; do
+          mkdir -p "$OUT/word" "$OUT/slides"
+          WORD="docs/evidencias/heva-ppt-taller/taller-corregido.docx"
+          PPT="docs/evidencias/heva-ppt-taller/taller-corregido.pptx"
+          test -s "$WORD"
+          test -s "$PPT"
+          libreoffice -env:UserInstallation="file://$RUNNER_TEMP/lo-profile-word" --headless --convert-to pdf --outdir "$OUT/word" "$WORD"
+          libreoffice -env:UserInstallation="file://$RUNNER_TEMP/lo-profile-slides" --headless --convert-to pdf --outdir "$OUT/slides" "$PPT"
+          cp "$OUT/word/taller-corregido.pdf" "$OUT/taller-corregido-word.pdf"
+          cp "$OUT/slides/taller-corregido.pdf" "$OUT/taller-corregido-slides.pdf"
+          for pdf in "$OUT/taller-corregido-word.pdf" "$OUT/taller-corregido-slides.pdf"; do
             pages=$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')
             test -n "$pages"
             test "$pages" -gt 0
