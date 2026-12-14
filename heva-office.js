@@ -301,6 +301,38 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
   slide.addChart(ppt.ChartType.bar,[{name:chart.unit,labels:chart.labels,values:chart.values}],{x:6.45,y:2.65,w:5.95,h:3.65,barDir:'bar',showLegend:false,showValue:true,showTitle:false,catAxisLabelFontSize:18,valAxisLabelFontSize:14,dataLabelFontSize:18,valAxisMinVal:0,chartColors:[theme.main],showBorder:false,showCatName:false,showShadow:false});
   return;
  }
+ // Layouts semanticamente específicos para talleres y materiales técnicos.
+ if(scene.design==='resources'&&clean.length>=2&&clean.length<=6&&clean.every(line=>fitsText([line],5.05,1.45,24))){
+  const cols=clean.length>3?2:1,rows=Math.ceil(clean.length/cols),gapX=.24,gapY=.2,w=(11.55-gapX*(cols-1))/cols,h=Math.min(1.35,(4.15-gapY*(rows-1))/rows);
+  clean.forEach((line,j)=>{const col=j%cols,row=Math.floor(j/cols),x=.88+col*(w+gapX),y=2.35+row*(h+gapY);
+   slide.addShape(ppt.ShapeType.roundRect,{x,y,w,h,rectRadius:.12,line:{color:theme.accent,width:1},fill:{color:j%2?(theme.soft||'F1E7DB'):(theme.panel||'FFFFFF')}});
+   text(String(j+1).padStart(2,'0'),x+.2,y+.16,.55,.34,15,theme.main,true);
+   text(line,x+.85,y+.16,w-1.05,h-.3,22,ink);
+  });
+  slide.hevaVisualType='resource-list';return;
+ }
+ if(scene.design==='product'&&clean.length===1&&fitsText(clean,9.7,2.35,27)){
+  slide.addShape(ppt.ShapeType.rect,{x:.9,y:2.45,w:.16,h:3.7,line:{color:theme.accent,transparency:100},fill:{color:theme.accent}});
+  text('ENTREGABLE ESPERADO',1.28,2.55,10.6,.4,15,main,true);
+  text(clean[0],1.28,3.22,10.35,2.55,28,ink);
+  slide.hevaVisualType='product-specification';return;
+ }
+ if(scene.design==='procedure'&&clean.length===1&&fitsText(clean,9.0,2.5,27)){
+  const step=String(title).match(/\\b(\\d+)\\b/);
+  slide.addShape(ppt.ShapeType.ellipse,{x:1.0,y:2.7,w:1.55,h:1.55,line:{color:theme.main,transparency:100},fill:{color:theme.main}});
+  text(step?step[1]:'•',1.28,3.05,.98,.72,34,'FFFFFF',true);
+  text('PROCEDIMIENTO',3.0,2.68,8.8,.4,15,main,true);
+  text(clean[0],3.0,3.35,8.8,2.15,27,ink);
+  slide.hevaVisualType='procedure-step';return;
+ }
+ if(scene.design==='criterion'&&clean.length===1&&fitsText(clean,9.0,2.5,27)){
+  const criterion=String(title).match(/\\b(\\d+)\\b/);
+  text('CRITERIO DE CALIDAD',.95,2.55,10.8,.4,15,main,true);
+  text(criterion?String(criterion[1]).padStart(2,'0'):'✓',.95,3.18,1.45,1.05,38,theme.accent,true);
+  slide.addShape(ppt.ShapeType.line,{x:2.62,y:3.05,w:0,h:2.45,line:{color:theme.accent,width:2}});
+  text(clean[0],3.0,3.12,8.9,2.35,27,ink);
+  slide.hevaVisualType='quality-criterion';return;
+ }
  const addPicture=()=>{const box=root.HEVASlideDesign.contain(illustration,{x:8.45,y:1.75,w:4.03,h:4.82});slide.addImage({data:illustration.data,...box,altText:illustration.alt});if(typeof slide.addNotes==='function')slide.addNotes(illustration.alt);};
  if(question){
   if(!illustration&&resources.recuadros)slide.addShape(ppt.ShapeType.roundRect,{x:.8,y:2.2,w:11.73,h:4.4,rectRadius:.12,line:{color:theme.accent,width:1},fill:{color:theme.panel||'FFFFFF'}});
