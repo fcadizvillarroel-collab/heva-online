@@ -62,7 +62,7 @@ async function word(m,teacher=false){
    continue;
   }
   const purpose=wordPurpose(block),tinted=decorativeBoxes&&!visual.large;
-  children.push(new Paragraph({text:block.title,heading:HeadingLevel.HEADING_2,spacing:{before:purpose==='activity'?300:240,after:110},keepNext:true,...(tinted&&purpose!=='reading'?{shading:{type:'clear',fill:visual.theme.soft||visual.theme.background},border:{left:{color:purpose==='activity'?visual.theme.accent:main,size:18,space:8,style:'single'}}}:{} )}));
+  children.push(new Paragraph({text:block.title,heading:HeadingLevel.HEADING_2,spacing:{before:purpose==='activity'?300:purpose==='sources'?100:240,after:purpose==='sources'?55:110},keepNext:true,...(tinted&&purpose!=='reading'?{shading:{type:'clear',fill:visual.theme.soft||visual.theme.background},border:{left:{color:purpose==='activity'?visual.theme.accent:main,size:18,space:8,style:'single'}}}:{} )}));
   if(block.kind==='assessment-specifications'){
    children.push(writeTable(block.headers,block.rows,[20,20,40,10,10]));
    continue;
@@ -83,7 +83,13 @@ async function word(m,teacher=false){
    continue;
   }
   const extra=block.guideVisual;
-  if(!extra?.chart&&!extra?.diagram&&!extra?.comparison&&!extra?.timeline)for(const paragraph of String(block.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean)){
+  if(purpose==='sources'&&!extra?.chart&&!extra?.diagram&&!extra?.comparison&&!extra?.timeline){
+   for(const entry of String(block.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean)){
+    const parts=entry.split(/\s+[·•]\s+|\s+—\s+/),label=parts.length>1?parts.slice(0,-1).join(' · '):'',url=parts.length>1?parts.at(-1):entry;
+    if(label)children.push(line(label,{size:Math.max(18,Math.round(visual.wordSize*.78)),bold:true,color:main,after:15,keepNext:true}));
+    children.push(line(url,{size:Math.max(16,Math.round(visual.wordSize*.68)),color:ink,after:55,keepLines:true}));
+   }
+  }else if(!extra?.chart&&!extra?.diagram&&!extra?.comparison&&!extra?.timeline)for(const paragraph of String(block.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean)){
    children.push(line(paragraph,{after:140,box:!visual.large&&tinted&&(!!extra?.box||purpose==='objective'||purpose==='example'),rule:purpose==='example'?visual.theme.accent:main,keepLines:!!response,keepNext:!!response||block.kind==='question'||/^ejemploGuiado\.pasos\.\d+\.accion$/.test(block.path||'')}));
   }
   if(extra)children.push(...root.HEVAGuideVisuals.render(root.docx,extra,line,visual.theme));
@@ -109,7 +115,7 @@ async function word(m,teacher=false){
  download(blob,safeName(material.titulo)+(teacher?'_docente':'_estudiante')+'.docx');
  return blob;
 }
-function wordPurpose(block){const p=String(block.path||''),t=String(block.title||'');if(/objetivo/i.test(p)||/^Objetivo curricular/i.test(t))return'objective';if(/ejemploGuiado|modelamiento/i.test(p)||/ejemplo resuelto|ejemplo guiado/i.test(t))return'example';if(block.kind==='question'||/actividadesGuiadas|actividadAutonoma|preguntas|casosEstudio|ejerciciosEvaluacion/.test(p)||/^Actividad|^Ejercicio|^Caso|^Pregunta/i.test(t))return'activity';return'reading';}
+function wordPurpose(block){const p=String(block.path||''),t=String(block.title||'');if(/fuentes|referencias|bibliograf/i.test(p+' '+t))return'sources';if(/objetivo/i.test(p)||/^Objetivo curricular/i.test(t))return'objective';if(/ejemploGuiado|modelamiento/i.test(p)||/ejemplo resuelto|ejemplo guiado/i.test(t))return'example';if(block.kind==='question'||/actividadesGuiadas|actividadAutonoma|preguntas|casosEstudio|ejerciciosEvaluacion/.test(p)||/^Actividad|^Ejercicio|^Caso|^Pregunta/i.test(t))return'activity';return'reading';}
 function wrap(text,max=66){let out=[],line='';String(text).split('\n').forEach(par=>{par.split(/\s+/).forEach(w=>{if((line+' '+w).length>max){if(line)out.push(line);line=w}else line+=(line?' ':'')+w});out.push(line);line=''});return out}
 function slideText(value){return (Array.isArray(value)?value.join('\n'):String(value??'')).replace(/\r/g,'').trim()}
 // Conservative text measurement shared by pagination and layout selection.
@@ -291,6 +297,18 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
    text(line,x+.18,y+.45,width-.36,height-.54,20,theme.ink);
   });
   slide.hevaVisualType=kind;return;
+ }
+ if(!illustration&&!activity&&!question&&resources.recuadros&&kind==='sources'&&clean.length>=1&&clean.length<=6&&clean.every(line=>fitsText([line],5.05,1.25,17))){
+  const columns=clean.length>1?2:1,rows=Math.ceil(clean.length/columns),gap=.16,width=columns===2?5.66:8.6;
+  const height=Math.min(1.28,(4.35-(rows-1)*gap)/rows);
+  clean.forEach((entry,i)=>{
+   const col=columns===2?i%2:0,row=Math.floor(i/columns),x=columns===2?.86+col*5.94:.86+(11.62-width)/2,y=2.25+row*(height+gap);
+   const parts=entry.split(/\\s+[·•]\\s+|\\s+—\\s+/),label=parts.length>1?parts.slice(0,-1).join(' · '):'FUENTE '+String(i+1).padStart(2,'0');
+   slide.addShape(ppt.ShapeType.roundRect,{x,y,w:width,h:height,rectRadius:.1,line:{color:theme.accent,width:1},fill:{color:i%2?(theme.soft||'F1E7DB'):(theme.panel||'FFFFFF')}});
+   text(label,x+.16,y+.12,width-.32,.28,12,theme.main,true);
+   text(entry,x+.16,y+.43,width-.32,height-.52,17,theme.ink);
+  });
+  slide.hevaVisualType='sources';return;
  }
  const planning=resources.recuadros&&!illustration?planningRows(scene,clean):null;
  if(planning){
