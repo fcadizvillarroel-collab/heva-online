@@ -170,3 +170,20 @@ test('semantic slide titles distinguish workshop roles without overriding explic
  assert.equal(D.role({title:'Objetivo curricular',funcion:'aplicación'}),'activity');
  assert.equal(D.role({title:'Recursos',funcion:'explicación'}),'concept');
 });
+
+test('workshop semantic roles produce distinct editable resource, product, procedure and criterion layouts',()=>{
+ const O=office();
+ const cases=[
+  {title:'Recursos',contenido:['Hoja de papel bond tamaño carta u oficio','Lápiz grafito HB o 2B','Goma de borrar','Regla graduada de 30 cm'],funcion:'recursos',visual:'resource-list'},
+  {title:'Producto del taller',contenido:['Croquis en hoja carta con dos vistas: en planta y alzado; cotas de 300 mm de largo y 150 mm de ancho.'],funcion:'producto',visual:'product-specification'},
+  {title:'Procedimiento 1',contenido:['Leer y registrar los datos de dimensiones de la placa rectangular proporcionados en la ficha técnica: largo 300 mm, ancho 150 mm y espesor 6 mm.'],funcion:'procedimiento',visual:'procedure-step'},
+  {title:'Criterio del taller 2',contenido:['Uso de líneas de cota: Las líneas de cota y de extensión están trazadas correctamente, separadas del contorno de la pieza.'],funcion:'criterio',visual:'quality-criterion'}
+ ];
+ const v=O.preview({tipoMaterial:'PRESENTACION',titulo:'Taller técnico',asignatura:'Construcciones Metálicas',diapositivas:cases});
+ for(let i=0;i<cases.length;i++){
+  const page=v.pages[i+1],texts=page.elements.filter(e=>e.kind==='text').map(e=>e.text).join(' ');
+  assert.equal(page.visualKind,cases[i].visual);
+  for(const phrase of cases[i].contenido)assert.ok(texts.includes(phrase));
+  assert.ok(page.elements.every(e=>e.x>=0&&e.y>=0&&e.x+e.w<=13.34&&e.y+e.h<=7.51));
+ }
+});
