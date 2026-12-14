@@ -24,6 +24,14 @@ test('resources and assessment criteria receive distinct editable slide layouts'
  assert.equal(c.elements.filter(x=>x.kind==='shape'&&x.shape==='roundRect').length,4);
  assert.ok([...a.elements,...b.elements,...c.elements].every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=13.34&&x.y+x.h<=7.51));
 });
+test('source slides use compact editable reference cards without dropping complete URLs',()=>{
+ const O=office(),sources=['Programa docente · https://aprendoenlinea.mineduc.gob.cl/programa.pdf','Orientaciones didácticas · https://aprendoenlinea.mineduc.gob.cl/orientaciones.pdf','Decreto EPJA · https://www.bcn.cl/leychile/navegar?idNorma=1204075'];
+ const v=O.preview({tipoMaterial:'PRESENTACION',titulo:'Taller técnico',diapositivas:[{titulo:'Fuentes consultadas',contenido:sources}]});
+ const p=v.pages[1];assert.equal(O.classifySlide('Fuentes consultadas',sources,0),'sources');assert.equal(p.visualKind,'sources');
+ for(const source of sources)assert.ok(p.elements.some(x=>x.text===source));
+ assert.ok(p.elements.filter(x=>x.kind==='shape'&&x.shape==='roundRect').length>=2);
+ assert.ok(p.elements.every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=13.34&&x.y+x.h<=7.51));
+});
 test('slide function determines an activity even when its title omits the word',()=>{assert.equal(D.role(section('Una decisión','Datos','aplicación')),'activity');const v=office().preview({tipoMaterial:'PRESENTACION',titulo:'Ejemplo',diapositivas:[{titulo:'Una decisión',funcion:'aplicación',contenido:['Lee los datos del caso.','¿Qué decisión tomarías y por qué?'],notasDocente:'CLAVE RESERVADA'}]});const p=v.pages[1];assert.ok(['8B2635','975C3D'].includes(p.background.color),'La actividad debe diferenciarse visualmente con contraste suficiente');assert.ok(p.elements.some(x=>x.fontSize===30&&x.bold&&x.text.includes('¿Qué')));assert.ok(!p.elements.some(x=>x.text?.includes('CLAVE RESERVADA')));});
 test('illustrated slide retains all text and accessible image, never repeats its photo on continuations',()=>{const O=office(),phrase='Los productos se trasladan entre países y conectan decisiones de personas y empresas.',m={tipoMaterial:'PRESENTACION',titulo:'Globalización',diapositivas:[{titulo:'Objetivo',contenido:['Analizar conexiones']},{titulo:'Intercambio de productos',funcion:'explicación',contenido:[Array(25).fill(phrase).join(' ')],notasDocente:'SOLUCIÓN RESERVADA'}]},before=JSON.stringify(m),v=O.preview(m),elements=v.pages.flatMap(p=>p.elements),text=elements.filter(x=>x.kind==='text').map(x=>x.text).join(' ');assert.equal(JSON.stringify(m),before);assert.equal(elements.filter(x=>x.kind==='image').length,1,'Sin consentimiento, la portada decorativa no se inserta');assert.equal(v.pages[0].elements.filter(x=>x.kind==='image').length,0);assert.equal(text.split(phrase).length-1,25);assert.doesNotMatch(text,/IMAGEN ILUSTRATIVA GENERADA/);assert.ok(!text.includes('SOLUCIÓN RESERVADA'));assert.ok(elements.every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=13.34&&x.y+x.h<=7.51));});
 
