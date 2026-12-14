@@ -266,10 +266,11 @@ function planningRows(scene,lines){
 }
 function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
  const resources=scene.visualOptions||{imagenes:true,diagramas:true,graficos:true,recuadros:true},illustration=resources.imagenes?scene.image:null;
+ const design=scene.design&&scene.design!=='editorial'?scene.design:(root.HEVASlideDesign?.role({title})||scene.design);
  const question=isSelectionSlide(title,section);
  if(!scene.compactPlanning&&!question&&section!=='planning-moment'&&resources.diagramas&&!illustration&&scene.design!=='activity'&&classifySlide(title,lines,index)!=='activity'){if(drawSemanticVisual(ppt,theme,slide,title,lines))return;}
  const kind=classifySlide(title,lines,index),clean=lines.map(x=>x.replace(/^[-•]\s*/,'').trim()).filter(Boolean);
- const activity=!question&&(scene.design==='activity'||kind==='activity'),activityStyle=activity&&resources.recuadros,ink=activityStyle?'FFFFFF':theme.ink,main=activityStyle?'FFFFFF':theme.main;
+ const activity=!question&&(design==='activity'||kind==='activity'),activityStyle=activity&&resources.recuadros,ink=activityStyle?'FFFFFF':theme.ink,main=activityStyle?'FFFFFF':theme.main;
  // A single canvas: no nested cards, decorative counters or repeated panel grids.
  if(activityStyle)slide.background={color:theme.main};
  const text=(value,x,y,w,h,size,color,bold=false)=>slide.addText(String(value),{x,y,w,h,fontFace:theme.font||'Aptos',fontSize:size,color,bold,margin:0,breakLine:false,valign:'top',fit:'shrink',paraSpaceAfterPt:SLIDE_PARAGRAPH_GAP_PT});
@@ -302,7 +303,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
   return;
  }
  // Layouts semanticamente específicos para talleres y materiales técnicos.
- if(scene.design==='resources'&&clean.length>=2&&clean.length<=6&&clean.every(line=>fitsText([line],5.05,1.45,24))){
+ if(design==='resources'&&clean.length>=2&&clean.length<=6&&clean.every(line=>fitsText([line],5.05,1.45,24))){
   const cols=clean.length>3?2:1,rows=Math.ceil(clean.length/cols),gapX=.24,gapY=.2,w=(11.55-gapX*(cols-1))/cols,h=Math.min(1.35,(4.15-gapY*(rows-1))/rows);
   clean.forEach((line,j)=>{const col=j%cols,row=Math.floor(j/cols),x=.88+col*(w+gapX),y=2.35+row*(h+gapY);
    slide.addShape(ppt.ShapeType.roundRect,{x,y,w,h,rectRadius:.12,line:{color:theme.accent,width:1},fill:{color:j%2?(theme.soft||'F1E7DB'):(theme.panel||'FFFFFF')}});
@@ -311,13 +312,13 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
   });
   slide.hevaVisualType='resource-list';return;
  }
- if(scene.design==='product'&&clean.length===1&&fitsText(clean,9.7,2.35,27)){
+ if(design==='product'&&clean.length===1&&fitsText(clean,9.7,2.35,27)){
   slide.addShape(ppt.ShapeType.rect,{x:.9,y:2.45,w:.16,h:3.7,line:{color:theme.accent,transparency:100},fill:{color:theme.accent}});
   text('ENTREGABLE ESPERADO',1.28,2.55,10.6,.4,15,main,true);
   text(clean[0],1.28,3.22,10.35,2.55,28,ink);
   slide.hevaVisualType='product-specification';return;
  }
- if(scene.design==='procedure'&&clean.length===1&&fitsText(clean,9.0,2.5,27)){
+ if(design==='procedure'&&clean.length===1&&fitsText(clean,9.0,2.5,27)){
   const step=String(title).match(/\b(\d+)\b/);
   slide.addShape(ppt.ShapeType.ellipse,{x:1.0,y:2.7,w:1.55,h:1.55,line:{color:theme.main,transparency:100},fill:{color:theme.main}});
   text(step?step[1]:'•',1.28,3.05,.98,.72,34,'FFFFFF',true);
@@ -325,7 +326,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
   text(clean[0],3.0,3.35,8.8,2.15,27,ink);
   slide.hevaVisualType='procedure-step';return;
  }
- if(scene.design==='criterion'&&clean.length===1&&fitsText(clean,9.0,2.5,27)){
+ if(design==='criterion'&&clean.length===1&&fitsText(clean,9.0,2.5,27)){
   const criterion=String(title).match(/\b(\d+)\b/);
   text('CRITERIO DE CALIDAD',.95,2.55,10.8,.4,15,main,true);
   text(criterion?String(criterion[1]).padStart(2,'0'):'✓',.95,3.18,1.45,1.05,38,theme.accent,true);
@@ -378,12 +379,12 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
  if(illustration){addPicture();text(clean.join('\n'),.86,2.35,6.7,4.1,26,ink);return;}
  if(!resources.recuadros){text(clean.join('\n'),.86,2.4,11.0,4.05,26,ink);return;}
  // Composiciones con propósito pedagógico; ningún texto inventado ni eliminado.
- if(scene.design==='opening'&&clean.length>=1&&fitsText(clean,10.5,3.2,28)){
+ if(design==='opening'&&clean.length>=1&&fitsText(clean,10.5,3.2,28)){
   slide.addShape(ppt.ShapeType.rect,{x:.86,y:2.35,w:.18,h:3.85,line:{color:theme.accent,transparency:100},fill:{color:theme.accent}});
   text('PROPÓSITO DE APRENDIZAJE',1.23,2.35,10.4,.43,16,theme.main,true);
   text(clean.join('\n\n'),1.23,3.02,10.5,3.2,28,theme.ink);slide.hevaVisualType='purpose';return;
  }
- if(!activity&&scene.design==='concept'&&clean.length===1&&fitsText(clean,10.65,3.05,30)){
+ if(!activity&&design==='concept'&&clean.length===1&&fitsText(clean,10.65,3.05,30)){
   slide.addShape(ppt.ShapeType.rect,{x:.86,y:2.38,w:11.65,h:.08,line:{color:theme.accent,transparency:100},fill:{color:theme.accent}});
   text(clean[0],1.08,2.85,10.65,3.05,30,theme.ink);slide.hevaVisualType='feature';return;
  }
@@ -392,7 +393,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
  // Tres tarjetas editables, con colores del tema elegido.
  if(!activity&&resources.recuadros&&clean.length===3&&
     clean.every(line=>fitsText([line],3.24,2.25,scene.large?26:21))&&
-    (kind==='cards'||scene.design==='concept'||theme.layout==='editorial')){
+    (kind==='cards'||design==='concept'||theme.layout==='editorial')){
    const width=3.72,gap=.19;
    clean.forEach((line,j)=>{
      const x=.86+j*(width+gap);
@@ -404,7 +405,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
    slide.hevaVisualType='cards';
    return;
  }
- if(resources.diagramas&&scene.design==='example'&&clean.length>=2&&clean.length<=3&&clean.every(t=>fitsText([t],10.4,1.05,26))){
+ if(resources.diagramas&&design==='example'&&clean.length>=2&&clean.length<=3&&clean.every(t=>fitsText([t],10.4,1.05,26))){
   clean.forEach((line,j)=>{const y=2.3+j*1.34;text(String(j+1),.86,y,.65,.8,38,main,true);text(line,1.85,y,10.4,1.05,26,ink);});return;
  }
 
@@ -413,7 +414,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
   slide.addShape(ppt.ShapeType.roundRect,{x:.8,y:4.5,w:11.73,h:1.98,rectRadius:.12,line:{color:'FFFFFF',width:1.5,transparency:20},fill:{color:theme.main}});
   text(clean[1],1.1,4.7,11.0,1.6,30,ink,true);return;
  }
- if(scene.design==='closing'&&clean.length&&fitsText([clean[0]],11.5,1.7,32)&&fitsText(clean.slice(1),11.5,1.65,26)){
+ if(design==='closing'&&clean.length&&fitsText([clean[0]],11.5,1.7,32)&&fitsText(clean.slice(1),11.5,1.65,26)){
   text(clean[0],.86,2.4,11.5,1.7,32,main,true);
   text(clean.slice(1).join('\n\n'),.86,4.6,11.5,1.65,26,ink);return;
  }
