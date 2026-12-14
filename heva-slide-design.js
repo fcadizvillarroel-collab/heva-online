@@ -6,22 +6,7 @@ const resourceKeys=['imagenes','diagramas','graficos','recuadros'];
 function options(m={}){const source=m.recursosVisualesHEVA||m.planGeneracion?.recursosVisualesHEVA||{};return Object.fromEntries(resourceKeys.map(k=>[k,typeof source[k]==='boolean'?source[k]:true]));}
 function validateOptions(value){return value!=null&&typeof value==='object'&&!Array.isArray(value)&&Object.entries(value).every(([k,v])=>resourceKeys.includes(k)&&typeof v==='boolean');}
 function image(value){if(!value||typeof value!=='object'||!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(value.data||'')||value.data.length>1800000)return null;const w=Number(value.width),h=Number(value.height);if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0||w/h<.15||w/h>7)return null;return{data:value.data,width:w,height:h,alt:String(value.alt||'Imagen incorporada por el docente').slice(0,300),generated:value.generated===true};}
-function role(s){
- const f=norm(s.role||s.funcion),t=norm(s.title);
- // Explicit author metadata always takes precedence over title heuristics.
- if(/aplicacion|actividad|practica|desafio|ejercicio/.test(f)||/actividad|ejercicio|desafio|ticket de salida/.test(t))return'activity';
- if(/objetivo/.test(f)||/objetivo curricular|objetivo de aprendizaje|proposito de aprendizaje/.test(t))return'opening';
- if(/cierre|sintesis/.test(f)||/cierre|sintesis final/.test(t))return'closing';
- if(/modelamiento|ejemplo/.test(f)||/ejemplo guiado|ejemplo resuelto/.test(t))return'example';
- if(/explicacion/.test(f)||/explicacion y lectura|explicacion y lectura continuacion/.test(t))return'concept';
- if(/fuentes consultadas|referencias bibliograficas/.test(t))return'sources';
- if(/^recursos(?: del taller)?$/.test(t))return'resources';
- if(/^producto(?: del taller)?$/.test(t))return'product';
- if(/^criterio(?: del taller)?(?: \d+)?$/.test(t))return'criterion';
- if(/^procedimiento(?: tecnico)?(?: \d+)?$/.test(t))return'procedure';
- if(/^instrucciones?$/.test(t))return'activity';
- return'editorial';
-}
+function role(s){const f=norm(s.role||s.funcion),t=norm(s.title);if(/aplicacion|actividad|practica|desafio|ejercicio/.test(f)||/actividad|ejercicio|desafio|ticket de salida/.test(t))return'activity';if(/objetivo/.test(f))return'opening';if(/cierre|sintesis/.test(f))return'closing';if(/modelamiento|ejemplo/.test(f))return'example';if(/explicacion/.test(f))return'concept';return'editorial';}
 const rules=[{id:'intercambio',topic:/globaliza|comercio internacional|cadena de suministro/,slide:/comercio|producto|proveedor|intercambio|cadena|econom/},{id:'dialogo',topic:/resolucion.*conflic|convivencia|escucha activa|mediacion/,slide:/dialog|escuch|mediac|acuerdo|comunic/},{id:'observacion',topic:/germinacion|semilla|crecimiento vegetal/,slide:/germina|semilla|brote|raiz|planta/},{id:'linea_tiempo',topic:/historia|guerra mundial|guerra fria|revolucion industrial|independencia|descoloniza|edad media|edad moderna/,slide:/cronolog|periodo|etapa|antecedente|acontecimiento|hito|secuencia/},{id:'territorio',topic:/geograf|araucania|guerra del pacifico|territorio|migracion|expansion territorial/,slide:/mapa|region|frontera|territorio|ubicacion|desplazamiento/},{id:'ecuaciones',topic:/matematica|ecuacion|algebra|funcion lineal/,slide:/ecuacion|incognita|variable|despeje|igualdad|solucion/},{id:'lenguaje',topic:/lenguaje|comunicacion|comprension lectora|argumentacion/,slide:/lectura|texto|argumento|idea principal|comprension|evidencia/},{id:'ingles',topic:/ingles|english|vocabulary|grammar/,slide:/dialogue|conversation|vocabulary|sentence|dialogo|pronunciation/},{id:'ciencias',topic:/ciencias naturales|biologia|ecosistema|celula|sistema solar|fotosintesis/,slide:/organismo|celula|ecosistema|energia|ciclo|proceso|experimento/},{id:'seguridad',topic:/construcciones metalicas|prevencion de riesgos|seguridad laboral|soldadura|epp/,slide:/proteccion|riesgo|equipo|soldadura|procedimiento|seguridad/}];
 function visualFamily(subject){
  const n=norm(subject);
