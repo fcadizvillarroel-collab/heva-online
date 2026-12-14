@@ -182,7 +182,7 @@ function classifySlide(title,lines,index){
  const t=title.toLowerCase();
  if(/^recursos(?: del taller)?$/.test(t))return 'resources';
  if(/^producto(?: del taller)?$/.test(t))return 'product';
- if(/^procedimiento(?: técnico)?(?: \\d+)?$/.test(t))return 'procedure';
+ if(/^procedimiento(?: técnico)?(?: \d+)?$/.test(t))return 'procedure';
  if(/^criterio(?: del taller)?(?: \\d+)?$/.test(t))return 'criterion';
  if(/^instrucciones?$/.test(t))return 'activity';
  if(/idea clave|concepto central|definición/.test(t))return 'feature';
