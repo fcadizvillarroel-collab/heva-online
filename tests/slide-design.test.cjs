@@ -19,7 +19,7 @@ test('comparison of alternatives is a visual comparison, not a multiple-choice q
 
 test('converting an evaluation to PPT does not add a chart to its stimuli',()=>{const v=office().preview({tipoMaterial:'EVALUACION',titulo:'Prueba',diapositivas:[{titulo:'Datos',contenido:['Grupo A: 8 personas','Grupo B: 12 personas']}],preguntasAlternativas:[],preguntasDesarrollo:[],casosEstudio:[]});assert.ok(!v.pages.flatMap(p=>p.elements).some(x=>x.kind==='chart'));});
 test('all generic interiors are composed even without role metadata or topic photos',()=>{const m={titulo:'Material anterior',tipoMaterial:'PRESENTACION',asignatura:'Inglés',diapositivas:Array.from({length:16},(_,i)=>({titulo:'Contenido '+(i+1),contenido:i%3===0?['Una explicación completa para el bloque '+(i+1)+'.']:i%3===1?['Una primera información concreta para leer.','Otra información concreta que completa el contenido.']:['Identifica la información entregada.','Relaciona los datos que corresponden.','Fundamenta la respuesta con la información disponible.']}))},before=JSON.stringify(m),v=office().preview(m);assert.equal(v.pages.length,17);for(const p of v.pages.slice(1)){assert.ok(p.elements.some(x=>x.kind==='shape'&&x.shape==='roundRect'),'Cada interior tiene composición propia');assert.ok(!p.elements.some(x=>x.kind==='image'),'No depende de imágenes temáticas');assert.ok(p.elements.every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=13.34&&x.y+x.h<=7.51));}assert.equal(JSON.stringify(m),before);const all=v.pages.flatMap(p=>p.elements.filter(x=>x.kind==='text').map(x=>x.text)).join('\n');for(const d of m.diapositivas)for(const line of d.contenido)assert.ok(all.includes(line));});
-test('guide converted to PPT receives the new interior compositions too',()=>{const m={tipoMaterial:'GUIA',titulo:'Guía anterior',introduccionLectura:'Una lectura de apoyo suficientemente clara para realizar la tarea.',preguntasAlternativas:[],preguntasDesarrollo:[],casosEstudio:[],diapositivas:[],listaCotejoTP:[],objetivoAprendizaje:'Comunicar una explicación.'},v=office().preview(m);assert.ok(v.pages.length>1);for(const p of v.pages.slice(1))assert.ok(p.elements.some(x=>x.kind==='shape')||['feature','resource-list','product-specification','procedure-step','quality-criterion'].includes(p.visualKind));assert.ok(v.pages.flatMap(p=>p.elements).some(x=>x.text?.includes(m.introduccionLectura)));});
+test('guide converted to PPT receives the new interior compositions too',()=>{const m={tipoMaterial:'GUIA',titulo:'Guía anterior',introduccionLectura:'Una lectura de apoyo suficientemente clara para realizar la tarea.',preguntasAlternativas:[],preguntasDesarrollo:[],casosEstudio:[],diapositivas:[],listaCotejoTP:[],objetivoAprendizaje:'Comunicar una explicación.'},v=office().preview(m);assert.ok(v.pages.length>1);for(const p of v.pages.slice(1))assert.ok(p.elements.some(x=>x.kind==='shape'&&x.shape==='roundRect'));assert.ok(v.pages.flatMap(p=>p.elements).some(x=>x.text?.includes(m.introduccionLectura)));});
 test('dense generic pages retain every phrase in framed readable continuations',()=>{const sentence='La información permite justificar una decisión con datos explícitos.',O=office(),v=O.preview({tipoMaterial:'PRESENTACION',titulo:'Lectura extensa',diapositivas:[{titulo:'Contenido',contenido:[sentence.repeat(40)]}]}),text=v.pages.flatMap(p=>p.elements.filter(x=>x.kind==='text').map(x=>x.text)).join(' ');const body=v.pages.slice(1).flatMap(p=>p.elements.filter(x=>x.kind==='text'&&x.y>=2.2&&x.y<6.6).map(x=>x.text)).join(' ');assert.equal(body.replace(/\s/g,''),sentence.repeat(40).replace(/\s/g,''));assert.ok(v.pages.length>3);for(const p of v.pages.slice(1))assert.ok(p.elements.some(x=>x.kind==='shape'&&x.shape==='roundRect'));assert.ok(v.pages.flatMap(p=>p.elements).filter(x=>x.kind==='text'&&x.text.includes('información')).every(x=>x.fontSize>=26));});
 
 test('pagination preserves decimal numbers and punctuation without spaces',()=>{const O=office(),source=('El valor simulado es 1.000,50 pesos.Consulta el dato antes de comparar. ').repeat(30),parts=O.paginatePresentation({title:'Información',text:source});assert.equal(parts.flat().join(' ').replace(/\s/g,''),source.replace(/\s/g,''));assert.equal(parts.flat().join(' ').split('1.000,50').length-1,30);});
@@ -158,32 +158,4 @@ test('A standalone question follows its long stimulus and stays with its alterna
  assert.ok(final.includes(prompt));
  for(const option of options)assert.ok(final.includes(option));
  assert.equal(pages.flat().join(' ').replace(/\s+/g,' '),[stimulus,prompt,...options].join(' '));
-});
-
-test('semantic slide titles distinguish workshop roles without overriding explicit metadata',()=>{
- const cases=[
-  ['Objetivo curricular','opening'],['Instrucciones','activity'],['Explicación y lectura','concept'],
-  ['Recursos','resources'],['Producto del taller','product'],['Procedimiento 1','procedure'],
-  ['Criterio del taller 2','criterion'],['Fuentes consultadas','sources']
- ];
- for(const [title,expected] of cases)assert.equal(D.role({title}),expected,title);
- assert.equal(D.role({title:'Objetivo curricular',funcion:'aplicación'}),'activity');
- assert.equal(D.role({title:'Recursos',funcion:'explicación'}),'concept');
-});
-
-test('workshop semantic roles produce distinct editable resource, product, procedure and criterion layouts',()=>{
- const O=office();
- const cases=[
-  {title:'Recursos',contenido:['Hoja de papel bond tamaño carta u oficio','Lápiz grafito HB o 2B','Goma de borrar','Regla graduada de 30 cm'],funcion:'recursos',visual:'resource-list'},
-  {title:'Producto del taller',contenido:['Croquis en hoja carta con dos vistas: en planta y alzado; cotas de 300 mm de largo y 150 mm de ancho.'],funcion:'producto',visual:'product-specification'},
-  {title:'Procedimiento 1',contenido:['Leer y registrar los datos de dimensiones de la placa rectangular proporcionados en la ficha técnica: largo 300 mm, ancho 150 mm y espesor 6 mm.'],funcion:'procedimiento',visual:'procedure-step'},
-  {title:'Criterio del taller 2',contenido:['Uso de líneas de cota: Las líneas de cota y de extensión están trazadas correctamente, separadas del contorno de la pieza.'],funcion:'criterio',visual:'quality-criterion'}
- ];
- const v=O.preview({tipoMaterial:'PRESENTACION',titulo:'Taller técnico',asignatura:'Construcciones Metálicas',diapositivas:cases});
- for(let i=0;i<cases.length;i++){
-  const page=v.pages[i+1],texts=page.elements.filter(e=>e.kind==='text').map(e=>e.text).join(' ');
-  assert.equal(page.visualKind,cases[i].visual);
-  for(const phrase of cases[i].contenido)assert.ok(texts.includes(phrase));
-  assert.ok(page.elements.every(e=>e.x>=0&&e.y>=0&&e.x+e.w<=13.34&&e.y+e.h<=7.51));
- }
 });
