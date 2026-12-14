@@ -318,7 +318,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
   slide.hevaVisualType='product-specification';return;
  }
  if(scene.design==='procedure'&&clean.length===1&&fitsText(clean,9.0,2.5,27)){
-  const step=String(title).match(/\\b(\\d+)\\b/);
+  const step=String(title).match(/\b(\d+)\b/);
   slide.addShape(ppt.ShapeType.ellipse,{x:1.0,y:2.7,w:1.55,h:1.55,line:{color:theme.main,transparency:100},fill:{color:theme.main}});
   text(step?step[1]:'•',1.28,3.05,.98,.72,34,'FFFFFF',true);
   text('PROCEDIMIENTO',3.0,2.68,8.8,.4,15,main,true);
@@ -326,7 +326,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
   slide.hevaVisualType='procedure-step';return;
  }
  if(scene.design==='criterion'&&clean.length===1&&fitsText(clean,9.0,2.5,27)){
-  const criterion=String(title).match(/\\b(\\d+)\\b/);
+  const criterion=String(title).match(/\b(\d+)\b/);
   text('CRITERIO DE CALIDAD',.95,2.55,10.8,.4,15,main,true);
   text(criterion?String(criterion[1]).padStart(2,'0'):'✓',.95,3.18,1.45,1.05,38,theme.accent,true);
   slide.addShape(ppt.ShapeType.line,{x:2.62,y:3.05,w:0,h:2.45,line:{color:theme.accent,width:2}});
