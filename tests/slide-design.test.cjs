@@ -32,6 +32,14 @@ test('source references are grouped in compact slides without splitting or losin
  assert.equal(elements.filter(x=>x.kind==='shape'&&x.shape==='roundRect').length,5);
  assert.ok(elements.every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=13.34&&x.y+x.h<=7.51));
 });
+test('source descriptions and URL lines stay together when paginating PowerPoint references',()=>{
+ const O=office(),sources=Array.from({length:5},(_,i)=>'Referencia '+(i+1)+' · institución técnica\nhttps://fuentes.example.org/documentos/referencia-'+(i+1)+'-completa.pdf').join('\n');
+ const v=O.preview({tipoMaterial:'PRESENTACION',titulo:'Taller técnico',diapositivas:[{titulo:'Fuentes consultadas',contenido:sources}]});
+ const pages=v.pages.slice(1);assert.equal(pages.length,2);assert.ok(pages.every(p=>p.visualKind==='sources'));
+ const elements=pages.flatMap(p=>p.elements);
+ for(let i=1;i<=5;i++)assert.ok(elements.some(x=>x.text?.includes('Referencia '+i)&&x.text.includes('https://fuentes.example.org/documentos/referencia-'+i+'-completa.pdf')));
+ assert.equal(elements.filter(x=>x.kind==='shape'&&x.shape==='roundRect').length,5);
+});
 test('source slides use compact editable reference cards without dropping complete URLs',()=>{
  const O=office(),sources=['Programa docente · https://aprendoenlinea.mineduc.gob.cl/programa.pdf','Orientaciones didácticas · https://aprendoenlinea.mineduc.gob.cl/orientaciones.pdf','Decreto EPJA · https://www.bcn.cl/leychile/navegar?idNorma=1204075'];
  const v=O.preview({tipoMaterial:'PRESENTACION',titulo:'Taller técnico',diapositivas:[{titulo:'Fuentes consultadas',contenido:sources}]});
