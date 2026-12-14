@@ -185,8 +185,8 @@ function classifySlide(title,lines,index){
  if(/actividad|ejercicio|desafío|reflexión|pregunta|aplicación|debate|práctica|ticket de salida/.test(t))return 'activity';
  if(/comparación|comparar|diferencias|versus|ventajas y desventajas/.test(t))return 'compare';
  if(/cronología|línea de tiempo|etapas|proceso histórico|evolución/.test(t))return 'timeline';
- if(/criterios de evaluaci[oó]n|lista de cotejo|criterios de revisi[oó]n/.test(t))return 'criteria';
- if(/recursos necesarios|materiales necesarios|materiales y herramientas/.test(t))return 'resources';
+ if(/criterios de evaluaci[oó]n|criterios de revisi[oó]n|lista de cotejo|criterio(?:s)? del taller/.test(t))return 'criteria';
+ if(/recursos?|materiales necesarios|materiales y herramientas/.test(t))return 'resources';
  if(/fuentes consultadas|referencias bibliogr[aá]ficas|bibliograf[ií]a/.test(t))return 'sources';
  if(/causas|consecuencias|factores|características|elementos/.test(t))return 'cards';
  return 'editorial';
@@ -271,7 +271,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
  const resources=scene.visualOptions||{imagenes:true,diagramas:true,graficos:true,recuadros:true},illustration=resources.imagenes?scene.image:null;
  const question=isSelectionSlide(title,section);
  if(!scene.compactPlanning&&!question&&section!=='planning-moment'&&resources.diagramas&&!illustration&&scene.design!=='activity'&&classifySlide(title,lines,index)!=='activity'){if(drawSemanticVisual(ppt,theme,slide,title,lines))return;}
- const kind=classifySlide(title,lines,index),clean=lines.map(x=>x.replace(/^[-•]\s*/,'').trim()).filter(Boolean);
+ const kind=classifySlide(title,lines,index),clean=lines.flatMap(x=>String(x).split(/\n+/)).map(x=>x.replace(/^[-•]\s*/,'').trim()).filter(Boolean);
  const activity=!question&&(scene.design==='activity'||kind==='activity'),activityStyle=activity&&resources.recuadros,ink=activityStyle?'FFFFFF':theme.ink,main=activityStyle?'FFFFFF':theme.main;
  // A single canvas: no nested cards, decorative counters or repeated panel grids.
  if(activityStyle)slide.background={color:theme.main};
@@ -281,7 +281,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
  const titleSize=title.length>85?28:title.length>60?32:36;
  text(title,.85,.92,illustration&&!chart?7.05:11.6,1.18,illustration&&!chart?Math.min(titleSize,32):titleSize,main,true);
  // Listas semánticas: diferenciar materiales y criterios sin reescribir el contenido.
- if(!illustration&&!activity&&!question&&resources.recuadros&&['criteria','resources'].includes(kind)&&clean.length>=2&&clean.length<=6&&clean.every(line=>fitsText([line],5.05,1.52,20))){
+ if(!illustration&&!activity&&!question&&resources.recuadros&&['criteria','resources'].includes(kind)&&clean.length>=1&&clean.length<=6&&clean.every(line=>fitsText([line],5.05,1.52,20))){
   const columns=clean.length>3?2:1,rows=Math.ceil(clean.length/columns),gap=.18;
   const width=columns===2?5.66:11.62,height=Math.min(1.52,(4.42-(rows-1)*gap)/rows);
   clean.forEach((line,i)=>{
