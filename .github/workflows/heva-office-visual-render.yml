@@ -11,6 +11,7 @@ on:
       - "heva-office.js"
       - "heva-slide-design.js"
       - "tests/slide-design.test.cjs"
+      - "tests/document-package-quality.test.cjs"
   workflow_dispatch:
 
 permissions:
