@@ -185,6 +185,9 @@ function classifySlide(title,lines,index){
  if(/actividad|ejercicio|desafío|reflexión|pregunta|aplicación|debate|práctica|ticket de salida/.test(t))return 'activity';
  if(/comparación|comparar|diferencias|versus|ventajas y desventajas/.test(t))return 'compare';
  if(/cronología|línea de tiempo|etapas|proceso histórico|evolución/.test(t))return 'timeline';
+ if(/criterios de evaluaci[oó]n|lista de cotejo|criterios de revisi[oó]n/.test(t))return 'criteria';
+ if(/recursos necesarios|materiales necesarios|materiales y herramientas/.test(t))return 'resources';
+ if(/fuentes consultadas|referencias bibliogr[aá]ficas|bibliograf[ií]a/.test(t))return 'sources';
  if(/causas|consecuencias|factores|características|elementos/.test(t))return 'cards';
  return 'editorial';
 }
@@ -277,6 +280,18 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
  const chart=resources.graficos&&scene.allowDataChart!==false&&!activity&&!question&&fitsText([clean.join('\n')],5.15,3.9,26)?root.HEVASlideDesign?.dataChart(clean):null;
  const titleSize=title.length>85?28:title.length>60?32:36;
  text(title,.85,.92,illustration&&!chart?7.05:11.6,1.18,illustration&&!chart?Math.min(titleSize,32):titleSize,main,true);
+ // Listas semánticas: diferenciar materiales y criterios sin reescribir el contenido.
+ if(!illustration&&!activity&&!question&&resources.recuadros&&['criteria','resources'].includes(kind)&&clean.length>=2&&clean.length<=6&&clean.every(line=>fitsText([line],5.05,1.52,20))){
+  const columns=clean.length>3?2:1,rows=Math.ceil(clean.length/columns),gap=.18;
+  const width=columns===2?5.66:11.62,height=Math.min(1.52,(4.42-(rows-1)*gap)/rows);
+  clean.forEach((line,i)=>{
+   const col=columns===2?i%2:0,row=Math.floor(i/columns),x=.86+col*(width+.28),y=2.18+row*(height+gap);
+   slide.addShape(ppt.ShapeType.roundRect,{x,y,w:width,h:height,rectRadius:.12,line:{color:theme.accent,width:1},fill:{color:kind==='criteria'?(row%2===0?(theme.panel||'FFFFFF'):(theme.soft||'F1E7DB')):(theme.panel||'FFFFFF')}});
+   text(kind==='criteria'?'CRITERIO '+String(i+1).padStart(2,'0'):'RECURSO '+String(i+1).padStart(2,'0'),x+.18,y+.12,width-.36,.28,12,theme.main,true);
+   text(line,x+.18,y+.45,width-.36,height-.54,20,theme.ink);
+  });
+  slide.hevaVisualType=kind;return;
+ }
  const planning=resources.recuadros&&!illustration?planningRows(scene,clean):null;
  if(planning){
   let y=2.2+(4.4-planning.height)/2;
