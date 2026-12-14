@@ -27,7 +27,7 @@ test('resources and assessment criteria receive distinct editable slide layouts'
 test('source references are grouped in compact slides without splitting or losing URLs',()=>{
  const O=office(),sources=Array.from({length:5},(_,i)=>'Referencia '+(i+1)+' · https://fuentes.example.org/documentos/referencia-'+(i+1)+'-completa.pdf');
  const v=O.preview({tipoMaterial:'PRESENTACION',titulo:'Taller técnico',diapositivas:[{titulo:'Fuentes consultadas',contenido:sources}]});
- const pages=v.pages.slice(1);assert.equal(pages.length,2);assert.deepEqual(pages.map(p=>p.visualKind),['sources','sources']);
+ const pages=v.pages.slice(1);assert.equal(pages.length,2);assert.ok(pages.every(p=>p.visualKind==='sources'));
  const elements=pages.flatMap(p=>p.elements);for(const source of sources)assert.ok(elements.some(x=>x.text===source));
  assert.equal(elements.filter(x=>x.kind==='shape'&&x.shape==='roundRect').length,5);
  assert.ok(elements.every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=13.34&&x.y+x.h<=7.51));
