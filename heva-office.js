@@ -303,7 +303,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
   return;
  }
  // Layouts semanticamente específicos para talleres y materiales técnicos.
- if(design==='resources'&&clean.length>=2&&clean.length<=6&&clean.every(line=>fitsText([line],5.05,1.45,24))){
+ if(design==='resources'&&clean.length>=2&&clean.length<=6){
   const cols=clean.length>3?2:1,rows=Math.ceil(clean.length/cols),gapX=.24,gapY=.2,w=(11.55-gapX*(cols-1))/cols,h=Math.min(1.35,(4.15-gapY*(rows-1))/rows);
   clean.forEach((line,j)=>{const col=j%cols,row=Math.floor(j/cols),x=.88+col*(w+gapX),y=2.35+row*(h+gapY);
    slide.addShape(ppt.ShapeType.roundRect,{x,y,w,h,rectRadius:.12,line:{color:theme.accent,width:1},fill:{color:j%2?(theme.soft||'F1E7DB'):(theme.panel||'FFFFFF')}});
@@ -312,13 +312,13 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
   });
   slide.hevaVisualType='resource-list';return;
  }
- if(design==='product'&&clean.length===1&&fitsText(clean,9.7,2.35,27)){
+ if(design==='product'&&clean.length===1){
   slide.addShape(ppt.ShapeType.rect,{x:.9,y:2.45,w:.16,h:3.7,line:{color:theme.accent,transparency:100},fill:{color:theme.accent}});
   text('ENTREGABLE ESPERADO',1.28,2.55,10.6,.4,15,main,true);
   text(clean[0],1.28,3.22,10.35,2.55,28,ink);
   slide.hevaVisualType='product-specification';return;
  }
- if(design==='procedure'&&clean.length===1&&fitsText(clean,9.0,2.5,27)){
+ if(design==='procedure'&&clean.length===1){
   const step=String(title).match(/\b(\d+)\b/);
   slide.addShape(ppt.ShapeType.ellipse,{x:1.0,y:2.7,w:1.55,h:1.55,line:{color:theme.main,transparency:100},fill:{color:theme.main}});
   text(step?step[1]:'•',1.28,3.05,.98,.72,34,'FFFFFF',true);
@@ -326,7 +326,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
   text(clean[0],3.0,3.35,8.8,2.15,27,ink);
   slide.hevaVisualType='procedure-step';return;
  }
- if(design==='criterion'&&clean.length===1&&fitsText(clean,9.0,2.5,27)){
+ if(design==='criterion'&&clean.length===1){
   const criterion=String(title).match(/\b(\d+)\b/);
   text('CRITERIO DE CALIDAD',.95,2.55,10.8,.4,15,main,true);
   text(criterion?String(criterion[1]).padStart(2,'0'):'✓',.95,3.18,1.45,1.05,38,theme.accent,true);
