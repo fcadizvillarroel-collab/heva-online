@@ -8,6 +8,9 @@ on:
       - "docs/evidencias/heva-ppt-taller/**"
       - ".github/workflows/heva-office-visual-render.yml"
       - ".github/workflows/heva-regression.yml"
+      - "heva-office.js"
+      - "heva-slide-design.js"
+      - "tests/slide-design.test.cjs"
   workflow_dispatch:
 
 permissions:
