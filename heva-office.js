@@ -84,11 +84,23 @@ async function word(m,teacher=false){
   }
   const extra=block.guideVisual;
   if(purpose==='sources'&&!extra?.chart&&!extra?.diagram&&!extra?.comparison&&!extra?.timeline){
-   for(const entry of String(block.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean)){
+   const rows=String(block.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean),entries=[];
+   for(const row of rows){if(/^https?:\/\//i.test(row)&&entries.length)entries[entries.length-1]+=' · '+row;else entries.push(row);}
+   const cells=[];
+   for(const entry of entries){
     const parts=entry.split(/\s+[·•]\s+|\s+—\s+/),label=parts.length>1?parts.slice(0,-1).join(' · '):'',url=parts.length>1?parts.at(-1):entry;
-    if(label)children.push(line(label,{size:Math.max(18,Math.round(visual.wordSize*.78)),bold:true,color:main,after:15,keepNext:true}));
-    children.push(line(url,{size:Math.max(16,Math.round(visual.wordSize*.68)),color:ink,after:55,keepLines:true}));
+    cells.push(new TableCell({width:{size:50,type:WidthType.PERCENTAGE},children:[
+     ...(label?[line(label,{size:Math.max(16,Math.round(visual.wordSize*.68)),bold:true,color:main,after:12,keepNext:true})]:[]),
+     line(url,{size:Math.max(14,Math.round(visual.wordSize*.58)),color:ink,after:20,keepLines:true})
+    ]}));
    }
+   const rowsOut=[];
+   for(let i=0;i<cells.length;i+=2){
+    const pair=cells.slice(i,i+2);
+    if(pair.length===1)pair.push(new TableCell({width:{size:50,type:WidthType.PERCENTAGE},children:[line(' ',{size:14,after:0})]}));
+    rowsOut.push(new TableRow({cantSplit:true,children:pair}));
+   }
+   if(rowsOut.length)children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:rowsOut}));
   }else if(!extra?.chart&&!extra?.diagram&&!extra?.comparison&&!extra?.timeline)for(const paragraph of String(block.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean)){
    children.push(line(paragraph,{after:140,box:!visual.large&&tinted&&(!!extra?.box||purpose==='objective'||purpose==='example'),rule:purpose==='example'?visual.theme.accent:main,keepLines:!!response,keepNext:!!response||block.kind==='question'||/^ejemploGuiado\.pasos\.\d+\.accion$/.test(block.path||'')}));
   }
@@ -145,8 +157,15 @@ function paginatePresentation(section,large=false){
   ?section.text.replace(practice.text,inlinePractice):section.text;
  const dataRows=slideText(content).split(/\n+/).map(x=>x.trim()).filter(Boolean);
  if(classifySlide(section.title||'',[],0)==='sources'&&dataRows.length){
+  // Cada referencia puede venir en dos líneas: descripción y URL.
+  // Reunirlas antes de paginar evita que una dirección quede separada de su fuente.
+  const entries=[];
+  for(const row of dataRows){
+   if(/^https?:\/\//i.test(row)&&entries.length)entries[entries.length-1]+=' · '+row;
+   else entries.push(row);
+  }
   const groups=[];let group=[];
-  for(const entry of dataRows){
+  for(const entry of entries){
    if(group.length>=4){groups.push(group);group=[];}
    group.push(entry);
   }
