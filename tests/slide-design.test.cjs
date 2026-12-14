@@ -159,3 +159,14 @@ test('A standalone question follows its long stimulus and stays with its alterna
  for(const option of options)assert.ok(final.includes(option));
  assert.equal(pages.flat().join(' ').replace(/\s+/g,' '),[stimulus,prompt,...options].join(' '));
 });
+
+test('semantic slide titles distinguish workshop roles without overriding explicit metadata',()=>{
+ const cases=[
+  ['Objetivo curricular','opening'],['Instrucciones','activity'],['Explicación y lectura','concept'],
+  ['Recursos','resources'],['Producto del taller','product'],['Procedimiento 1','procedure'],
+  ['Criterio del taller 2','criterion'],['Fuentes consultadas','sources']
+ ];
+ for(const [title,expected] of cases)assert.equal(D.role({title}),expected,title);
+ assert.equal(D.role({title:'Objetivo curricular',funcion:'aplicación'}),'activity');
+ assert.equal(D.role({title:'Recursos',funcion:'explicación'}),'concept');
+});
