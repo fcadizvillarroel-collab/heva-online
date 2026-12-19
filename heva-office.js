@@ -56,11 +56,11 @@ async function word(m,teacher=false){
  for(const [blockIndex,block] of blocks.entries()){
   if(block.path==='titulo'||(block===blocks[0]&&block.title===material.titulo))continue;
   if(groupedCriteria.has(blockIndex))continue;
-  if(!teacher&&/^Criterio del taller\\s+\\d+/i.test(String(block.title||''))){
+  if(!teacher&&/^Criterio del taller\s+\d+/i.test(String(block.title||''))){
    const criteria=[];
-   for(let i=blockIndex;i<blocks.length&&/^Criterio del taller\\s+\\d+/i.test(String(blocks[i].title||''));i++){
+   for(let i=blockIndex;i<blocks.length&&/^Criterio del taller\s+\d+/i.test(String(blocks[i].title||''));i++){
     groupedCriteria.add(i);
-    criteria.push([String(blocks[i].title).replace(/^Criterio del taller\\s+\\d+/i,'Criterio').trim(),String(blocks[i].text||'').trim()]);
+    criteria.push([String(blocks[i].title).replace(/^Criterio del taller\s+\d+/i,'Criterio').trim(),String(blocks[i].text||'').trim()]);
    }
    children.push(new Paragraph({text:'Criterios de evaluación',heading:HeadingLevel.HEADING_2,spacing:{before:240,after:110},keepNext:true}));
    children.push(writeTable(['Criterio','Indicador observable'],criteria,[35,65]));
@@ -130,13 +130,13 @@ async function word(m,teacher=false){
     line(label,{bold:true,color:main,after:100,keepNext:true}),
     ...Array.from({length:4},()=>answerLine(false))
    ]});
-   children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[new TableRow({cantSplit:true,children:[sketchCell('VISTA EN PLANTA · 300 mm × 150 mm'),sketchCell('VISTA DE CANTO · ESPESOR 6 mm')]})]}));
-   children.push(line('Registro de medidas y comprobación',{bold:true,color:main,before:180,after:80,keepNext:true}));
+   children.push(line('Registro de medidas y comprobación',{bold:true,color:main,before:100,after:65,keepNext:true}));
    children.push(writeTable(
     ['Dato técnico','Medida de referencia','Medida registrada'],
     [['Largo','300 mm',''],['Ancho','150 mm',''],['Espesor','6 mm','']],
     [30,35,35]
    ));
+   children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[new TableRow({cantSplit:true,children:[sketchCell('VISTA EN PLANTA · 300 mm × 150 mm'),sketchCell('VISTA DE CANTO · ESPESOR 6 mm')]})]}));
   }
   if(!teacher&&hasWrittenActivity(block)){
    const headings=tableHeadings(block,teacher);
