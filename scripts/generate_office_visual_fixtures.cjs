@@ -70,6 +70,6 @@ const presentation = {
   for(const file of ['taller-croquis-generado.docx','taller-croquis-generado.pptx']){
     const stat=fs.statSync(path.join(root,file));
     if(!stat.size) throw new Error('Archivo Office vacío: '+file);
-    process.stdout.write(file+' '+stat.size+' bytes\\n');
+    process.stdout.write(file+' '+stat.size+' bytes\n');
   }
 })().catch(error=>{console.error(error);process.exitCode=1;});
