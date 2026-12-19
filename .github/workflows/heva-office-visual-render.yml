@@ -58,10 +58,10 @@ jobs:
 
           timeout 180s libreoffice -env:UserInstallation="file://$RUNNER_TEMP/lo-profile-word" --headless --convert-to pdf --outdir "$OUT/word" "$WORD"
           timeout 180s libreoffice -env:UserInstallation="file://$RUNNER_TEMP/lo-profile-slides" --headless --convert-to pdf --outdir "$OUT/slides" "$PPT"
-          cp "$OUT/word/taller-corregido.pdf" "$OUT/taller-corregido-word.pdf"
-          cp "$OUT/slides/taller-corregido.pdf" "$OUT/taller-corregido-slides.pdf"
+          cp "$OUT/word/taller-croquis-generado.pdf" "$OUT/taller-croquis-generado-word.pdf"
+          cp "$OUT/slides/taller-croquis-generado.pdf" "$OUT/taller-croquis-generado-slides.pdf"
 
-          for pdf in "$OUT/taller-corregido-word.pdf" "$OUT/taller-corregido-slides.pdf"; do
+          for pdf in "$OUT/taller-croquis-generado-word.pdf" "$OUT/taller-croquis-generado-slides.pdf"; do
             test -s "$pdf"
             pages="$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')"
             [[ "$pages" =~ ^[1-9][0-9]*$ ]]
