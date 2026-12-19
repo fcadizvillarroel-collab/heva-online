@@ -45,6 +45,6 @@ test('planificación completa de 90 minutos puede aprobar estructura propia sin 
 test('la versión en caché cambia junto con los módulos de auditoría',()=>{
  const sw=source('sw.js');
  assert.match(sw,/heva-online-v\d+-[a-z-]+/); assert.doesNotMatch(sw,/const CACHE='heva-online-v77-/); assert.match(sw,/heva-review-studio\.js/);
- const html=source('index.html');assert.ok(html.includes('/heva-quality-gate.js?v=20261129-piloto'));assert.ok(html.includes('/heva-recovery-ui.js?v=20261126-consolidacion'));assert.ok(html.includes('/heva-slide-design.js?v=20261128-materiales'));assert.ok(html.includes('/heva-guide-visuals.js?v=20261126-actividades-fuentes-acceso'));assert.ok(html.includes('/heva-office.js?v=20261130-agentes'));assert.ok(html.includes('/heva-teacher-ui.js?v=20261130-agentes'));
+ const html=source('index.html');assert.ok(html.includes('/heva-quality-gate.js?v=20261129-piloto'));assert.ok(html.includes('/heva-recovery-ui.js?v=20261126-consolidacion'));assert.ok(html.includes('/heva-slide-design.js?v=20261128-materiales'));assert.ok(html.includes('/heva-guide-visuals.js?v=20261126-actividades-fuentes-acceso'));assert.ok(html.includes('/heva-document-package-quality.js?v=20261211-integridad'));assert.ok(html.includes('/heva-office.js?v=20261211-integridad'));assert.ok(sw.includes('/heva-document-package-quality.js'));assert.match(sw,/heva-online-v117-package-integrity/);assert.ok(html.includes('/heva-teacher-ui.js?v=20261130-agentes'));
  assert.match(sw,/experimental\/material-view\.js/);
 });

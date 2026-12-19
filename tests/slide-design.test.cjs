@@ -7,6 +7,47 @@ test('automatic photos require both a matching topic and slide and occur once',(
 test('evaluations and high contrast do not acquire illustrative photos',()=>{const s=[section('Objetivo','Algo'),section('Economía','Los productos circulan')];for(const m of [{tipoMaterial:'EVALUACION',titulo:'Globalización'},{tipoMaterial:'PRESENTACION',titulo:'Globalización',accesibilidadVisual:{contraste:true}}])assert.ok(!D.decorate(m,s,{intercambio:sample}).some(x=>x.image));});
 test('teacher image wins and explicit hide survives without altering content',()=>{const own={...sample,alt:'Mi fuente',generated:false},s=[section('Objetivo','Algo'),{...section('Economía','Productos'),image:own},{...section('Intercambio','Productos'),hideImage:true}],m={tipoMaterial:'PRESENTACION',titulo:'Globalización'},out=D.decorate(m,s,{intercambio:sample});assert.equal(out[1].image.alt,'Mi fuente');assert.equal(out[2].image,null);});
 test('contain preserves image proportions and stays inside allotted box',()=>{const b={x:8.45,y:1.75,w:4.03,h:4.82};for(const [width,height]of [[1600,900],[400,500],[900,1600]]){const r=D.contain({width,height},b);assert.ok(Math.abs(r.w/r.h-width/height)<.0001);assert.ok(r.x>=b.x&&r.y>=b.y&&r.x+r.w<=b.x+b.w+.001&&r.y+r.h<=b.y+b.h+.001);}});
+test('resources and assessment criteria receive distinct editable slide layouts',()=>{
+ const O=office();
+ const resources=['Papel milimetrado','Regla graduada','Lápiz grafito','Goma de borrar'];
+ const criteria=['Representa las dos vistas solicitadas.','Incluye las cotas de 300 mm y 150 mm.','Indica el espesor de 6 mm.','Mantiene limpieza y legibilidad.'];
+ const r=O.preview({tipoMaterial:'PRESENTACION',titulo:'Taller técnico',diapositivas:[{titulo:'Recursos',contenido:[resources.join('\n')]},{titulo:'Criterio del taller 1',contenido:[criteria[0]]},{titulo:'Criterios de evaluación',contenido:criteria}]});
+ const a=r.pages[1],b=r.pages[2],c=r.pages[3];
+ assert.equal(O.classifySlide('Materiales y herramientas',resources,0),'resources');
+ assert.equal(O.classifySlide('Recursos',resources,0),'resources');
+ assert.equal(O.classifySlide('Criterios de evaluación',criteria,1),'criteria');
+ assert.equal(O.classifySlide('Criterio del taller 1',criteria,1),'criteria');
+ assert.equal(a.visualKind,'resources');assert.equal(b.visualKind,'criteria');assert.equal(c.visualKind,'criteria');
+ for(const line of [...resources,...criteria])assert.ok(r.pages.flatMap(p=>p.elements).some(x=>x.text===line));
+ assert.equal(a.elements.filter(x=>x.kind==='shape'&&x.shape==='roundRect').length,4);
+ assert.equal(b.elements.filter(x=>x.kind==='shape'&&x.shape==='roundRect').length,1);
+ assert.equal(c.elements.filter(x=>x.kind==='shape'&&x.shape==='roundRect').length,4);
+ assert.ok([...a.elements,...b.elements,...c.elements].every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=13.34&&x.y+x.h<=7.51));
+});
+test('source references are grouped in compact slides without splitting or losing URLs',()=>{
+ const O=office(),sources=Array.from({length:5},(_,i)=>'Referencia '+(i+1)+' · https://fuentes.example.org/documentos/referencia-'+(i+1)+'-completa.pdf');
+ const v=O.preview({tipoMaterial:'PRESENTACION',titulo:'Taller técnico',diapositivas:[{titulo:'Fuentes consultadas',contenido:sources}]});
+ const pages=v.pages.slice(1);assert.equal(pages.length,2);assert.ok(pages.every(p=>p.visualKind==='sources'));
+ const elements=pages.flatMap(p=>p.elements);for(const source of sources)assert.ok(elements.some(x=>x.text===source));
+ assert.equal(elements.filter(x=>x.kind==='shape'&&x.shape==='roundRect').length,5);
+ assert.ok(elements.every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=13.34&&x.y+x.h<=7.51));
+});
+test('source descriptions and URL lines stay together when paginating PowerPoint references',()=>{
+ const O=office(),sources=Array.from({length:5},(_,i)=>'Referencia '+(i+1)+' · institución técnica\nhttps://fuentes.example.org/documentos/referencia-'+(i+1)+'-completa.pdf').join('\n');
+ const v=O.preview({tipoMaterial:'PRESENTACION',titulo:'Taller técnico',diapositivas:[{titulo:'Fuentes consultadas',contenido:sources}]});
+ const pages=v.pages.slice(1);assert.equal(pages.length,2);assert.ok(pages.every(p=>p.visualKind==='sources'));
+ const elements=pages.flatMap(p=>p.elements);
+ for(let i=1;i<=5;i++)assert.ok(elements.some(x=>x.text?.includes('Referencia '+i)&&x.text.includes('https://fuentes.example.org/documentos/referencia-'+i+'-completa.pdf')));
+ assert.equal(elements.filter(x=>x.kind==='shape'&&x.shape==='roundRect').length,5);
+});
+test('source slides use compact editable reference cards without dropping complete URLs',()=>{
+ const O=office(),sources=['Programa docente · https://aprendoenlinea.mineduc.gob.cl/programa.pdf','Orientaciones didácticas · https://aprendoenlinea.mineduc.gob.cl/orientaciones.pdf','Decreto EPJA · https://www.bcn.cl/leychile/navegar?idNorma=1204075'];
+ const v=O.preview({tipoMaterial:'PRESENTACION',titulo:'Taller técnico',diapositivas:[{titulo:'Fuentes consultadas',contenido:sources}]});
+ const p=v.pages[1];assert.equal(O.classifySlide('Fuentes consultadas',sources,0),'sources');assert.equal(p.visualKind,'sources');
+ for(const source of sources)assert.ok(p.elements.some(x=>x.text===source));
+ assert.ok(p.elements.filter(x=>x.kind==='shape'&&x.shape==='roundRect').length>=2);
+ assert.ok(p.elements.every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=13.34&&x.y+x.h<=7.51));
+});
 test('slide function determines an activity even when its title omits the word',()=>{assert.equal(D.role(section('Una decisión','Datos','aplicación')),'activity');const v=office().preview({tipoMaterial:'PRESENTACION',titulo:'Ejemplo',diapositivas:[{titulo:'Una decisión',funcion:'aplicación',contenido:['Lee los datos del caso.','¿Qué decisión tomarías y por qué?'],notasDocente:'CLAVE RESERVADA'}]});const p=v.pages[1];assert.ok(['8B2635','975C3D'].includes(p.background.color),'La actividad debe diferenciarse visualmente con contraste suficiente');assert.ok(p.elements.some(x=>x.fontSize===30&&x.bold&&x.text.includes('¿Qué')));assert.ok(!p.elements.some(x=>x.text?.includes('CLAVE RESERVADA')));});
 test('illustrated slide retains all text and accessible image, never repeats its photo on continuations',()=>{const O=office(),phrase='Los productos se trasladan entre países y conectan decisiones de personas y empresas.',m={tipoMaterial:'PRESENTACION',titulo:'Globalización',diapositivas:[{titulo:'Objetivo',contenido:['Analizar conexiones']},{titulo:'Intercambio de productos',funcion:'explicación',contenido:[Array(25).fill(phrase).join(' ')],notasDocente:'SOLUCIÓN RESERVADA'}]},before=JSON.stringify(m),v=O.preview(m),elements=v.pages.flatMap(p=>p.elements),text=elements.filter(x=>x.kind==='text').map(x=>x.text).join(' ');assert.equal(JSON.stringify(m),before);assert.equal(elements.filter(x=>x.kind==='image').length,1,'Sin consentimiento, la portada decorativa no se inserta');assert.equal(v.pages[0].elements.filter(x=>x.kind==='image').length,0);assert.equal(text.split(phrase).length-1,25);assert.doesNotMatch(text,/IMAGEN ILUSTRATIVA GENERADA/);assert.ok(!text.includes('SOLUCIÓN RESERVADA'));assert.ok(elements.every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=13.34&&x.y+x.h<=7.51));});
 
@@ -158,4 +199,83 @@ test('A standalone question follows its long stimulus and stays with its alterna
  assert.ok(final.includes(prompt));
  for(const option of options)assert.ok(final.includes(option));
  assert.equal(pages.flat().join(' ').replace(/\s+/g,' '),[stimulus,prompt,...options].join(' '));
+});
+
+test('Word technical plate workshop reserves two sketch views and a measurement record without changing source dimensions',()=>{
+ const source=fs.readFileSync(require.resolve('../heva-office.js'),'utf8');
+ assert.match(source,/let plateSketchWorkspaceAdded=false/);
+ assert.match(source,/VISTA EN PLANTA · 300 mm × 150 mm/);
+ assert.match(source,/VISTA DE CANTO · ESPESOR 6 mm/);
+ assert.match(source,/\['Dato técnico','Medida de referencia','Medida registrada'\]/);
+ assert.match(source,/\['Largo','300 mm',''\][\s\S]*\['Ancho','150 mm',''\][\s\S]*\['Espesor','6 mm',''\]/);
+ assert.doesNotMatch(source,/root\.HEVAPlateSketchWorkspaceAdded/);
+});
+
+test('consecutive workshop criteria are grouped into one editable evaluation slide',()=>{
+ const O=office(),criteria=[
+  {criterio:'Precisión dimensional',indicador:'La planta indica 300 mm y 150 mm.'},
+  {criterio:'Uso de líneas de cota',indicador:'Las líneas están separadas del contorno.'},
+  {criterio:'Claridad gráfica',indicador:'El dibujo es limpio y legible.'},
+  {criterio:'Información general',indicador:'Incluye nombre de pieza y unidad.'}
+ ];
+ const v=O.preview({tipoMaterial:'TALLER',versionPedagogica:3,titulo:'Taller de croquis',objetivoAprendizaje:'Representar una placa.',desafioTaller:'Elabora un croquis.',productoEsperado:'Dos vistas acotadas.',recursos:['Papel','Regla'],procedimientoTaller:[{accion:'Lee las medidas.',cuidado:'Verifica unidades.'},{accion:'Dibuja las vistas.',cuidado:'No deformes la proporción.'},{accion:'Acota el dibujo.',cuidado:'Mantén legibles las cifras.'}],listaCotejoTP:criteria});
+ const pages=v.pages.slice(1),group=pages.filter(p=>p.elements.some(x=>x.text==='Criterios de evaluación'));
+ assert.equal(group.length,1);
+ const texts=group[0].elements.filter(x=>x.kind==='text').map(x=>x.text).join(' ');
+ for(const item of criteria){assert.ok(texts.includes(item.criterio));assert.ok(texts.includes(item.indicador));}
+ assert.ok(!pages.some(p=>p.elements.some(x=>/^Criterio del taller [1-4]$/.test(x.text||''))));
+});
+test('long source URLs use compact full-width cards and preserve every reference',()=>{
+ const O=office(),sources=Array.from({length:5},(_,i)=>'Referencia '+(i+1)+' · institución técnica\nhttps://fuentes.example.org/documentos/archivo-de-referencia-'+(i+1)+'-con-orientaciones-y-material-complementario.pdf').join('\n');
+ const v=O.preview({tipoMaterial:'PRESENTACION',titulo:'Taller técnico',diapositivas:[{titulo:'Fuentes consultadas',contenido:[sources]}]});
+ const pages=v.pages.slice(1),sourcePages=pages.filter(p=>p.visualKind==='sources'),elements=sourcePages.flatMap(p=>p.elements);
+ assert.ok(sourcePages.length<=2,'Cinco referencias legibles no deben convertirse en cinco diapositivas.');
+ for(let i=1;i<=5;i++)assert.ok(elements.some(x=>x.text?.includes('Referencia '+i)&&x.text.includes('archivo-de-referencia-'+i)));
+ assert.ok(elements.every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=13.34&&x.y+x.h<=7.51));
+});
+
+
+test('Word export executes and inserts the plate sketch workspace for a real workshop material',async()=>{
+ const nodes=[];
+ class Node {constructor(props={}){this.props=props;Object.assign(this,props);nodes.push(this)}}
+ class MockDocument extends Node {}
+ class MockFooter extends Node {}
+ const docx={
+  Document:MockDocument,Paragraph:Node,TextRun:Node,Footer:MockFooter,
+  HeadingLevel:{HEADING_1:'h1',HEADING_2:'h2',HEADING_3:'h3'},
+  AlignmentType:{RIGHT:'right',CENTER:'center'},PageNumber:{CURRENT:'PAGE'},
+  BorderStyle:{NONE:'none'},TableLayoutType:{FIXED:'fixed'},HeightRule:{ATLEAST:'atLeast'},
+  Table:Node,TableRow:Node,TableCell:Node,WidthType:{PERCENTAGE:'pct',DXA:'dxa'},
+  Packer:{toBlob:async()=>({type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
+ };
+ const c={
+  HEVA:require('../heva-core.js'),
+  HEVAPedagogy:require('../heva-pedagogy.js'),
+  HEVATemplates:require('../heva-templates.js'),
+  HEVASlideDesign:D,
+  HEVAGuideVisuals:require('../heva-guide-visuals.js'),
+  docx,
+  document:{head:{append(){}},body:{appendChild(){}},createElement:()=>({click(){},remove(){}})},
+  URL:{createObjectURL:()=> 'blob:heva-test',revokeObjectURL(){}},
+  setTimeout:()=>{}
+ };
+ vm.createContext(c);
+ for(const name of ['heva-visual-assets.js','heva-context-assets.js','heva-office.js'])
+  vm.runInContext(fs.readFileSync(require.resolve('../'+name),'utf8'),c);
+ const material={
+  tipoMaterial:'TALLER',versionPedagogica:3,titulo:'Taller de croquis acotado',
+  asignatura:'Construcciones Metálicas',nivel:'Segundo Nivel Medio',
+  objetivoAprendizaje:'Representar piezas metálicas mediante croquis acotados.',
+  desafioTaller:'Elabora un croquis técnico de la pieza.',
+  productoEsperado:'Elabora un croquis de una placa rectangular de 300 mm de largo, 150 mm de ancho y 6 mm de espesor.',
+  recursos:['Papel','Regla graduada'],
+  procedimientoTaller:[{accion:'Lee las dimensiones de la pieza.',cuidado:'Conserva las unidades.'}],
+  listaCotejoTP:[{criterio:'Precisión dimensional',indicador:'Incluye las tres dimensiones.'}]
+ };
+ const blob=await c.HEVAOffice.word(material,false);
+ assert.equal(blob.type,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+ const serialized=JSON.stringify(nodes.map(n=>n.props));
+ for(const phrase of ['Espacio de trabajo · croquis acotado','VISTA EN PLANTA · 300 mm × 150 mm','VISTA DE CANTO · ESPESOR 6 mm','Registro de medidas y comprobación','300 mm','150 mm','6 mm'])
+  assert.ok(serialized.includes(phrase),'La exportación Word debe contener: '+phrase);
+ assert.ok(nodes.some(n=>Array.isArray(n.rows)),'Debe generar una tabla editable para registrar las medidas.');
 });
