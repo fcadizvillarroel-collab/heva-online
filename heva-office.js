@@ -105,6 +105,26 @@ async function word(m,teacher=false){
    children.push(line(paragraph,{after:140,box:!visual.large&&tinted&&(!!extra?.box||purpose==='objective'||purpose==='example'),rule:purpose==='example'?visual.theme.accent:main,keepLines:!!response,keepNext:!!response||block.kind==='question'||/^ejemploGuiado\.pasos\.\d+\.accion$/.test(block.path||'')}));
   }
   if(extra)children.push(...root.HEVAGuideVisuals.render(root.docx,extra,line,visual.theme));
+  // Espacio de producción para talleres de croquis de placas: conserva las
+  // medidas originales y ofrece dos superficies paralelas para las vistas.
+  const sketchSource=JSON.stringify(material);
+  const needsPlateSketch=!teacher&&/croquis/i.test(sketchSource)&&/placa rectangular/i.test(sketchSource)&&/300\s*mm/i.test(sketchSource)&&/150\s*mm/i.test(sketchSource)&&/6\s*mm/i.test(sketchSource);
+  if(needsPlateSketch&&!root.HEVAPlateSketchWorkspaceAdded&&/producto del taller|producto esperado/i.test(block.title||'')){
+   root.HEVAPlateSketchWorkspaceAdded=true;
+   children.push(new Paragraph({text:'Espacio de trabajo · croquis acotado',heading:HeadingLevel.HEADING_2,spacing:{before:260,after:100},keepNext:true}));
+   children.push(line('Realiza las dos vistas solicitadas. Mantén proporción, identifica las líneas de cota y escribe las medidas en milímetros.',{after:130,keepLines:true}));
+   const sketchCell=(label)=>new TableCell({width:{size:50,type:WidthType.PERCENTAGE},children:[
+    line(label,{bold:true,color:main,after:100,keepNext:true}),
+    ...Array.from({length:7},()=>answerLine(false))
+   ]});
+   children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[new TableRow({cantSplit:true,children:[sketchCell('VISTA EN PLANTA · 300 mm × 150 mm'),sketchCell('VISTA DE CANTO · ESPESOR 6 mm')]})]}));
+   children.push(line('Registro de medidas y comprobación',{bold:true,color:main,before:180,after:80,keepNext:true}));
+   children.push(writeTable(
+    ['Dato técnico','Medida de referencia','Medida registrada'],
+    [['Largo','300 mm',''],['Ancho','150 mm',''],['Espesor','6 mm','']],
+    [30,35,35]
+   ));
+  }
   if(!teacher&&hasWrittenActivity(block)){
    const headings=tableHeadings(block,teacher);
    if(headings){children.push(writeTable(headings));continue;}
