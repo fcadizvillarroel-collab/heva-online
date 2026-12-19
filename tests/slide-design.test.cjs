@@ -243,8 +243,9 @@ test('Word export executes and inserts the plate sketch workspace for a real wor
  const docx={
   Document:MockDocument,Paragraph:Node,TextRun:Node,Footer:MockFooter,
   HeadingLevel:{HEADING_1:'h1',HEADING_2:'h2',HEADING_3:'h3'},
-  AlignmentType:{RIGHT:'right'},PageNumber:{CURRENT:'PAGE'},
-  Table:Node,TableRow:Node,TableCell:Node,WidthType:{PERCENTAGE:'pct'},
+  AlignmentType:{RIGHT:'right',CENTER:'center'},PageNumber:{CURRENT:'PAGE'},
+  BorderStyle:{NONE:'none'},TableLayoutType:{FIXED:'fixed'},HeightRule:{ATLEAST:'atLeast'},
+  Table:Node,TableRow:Node,TableCell:Node,WidthType:{PERCENTAGE:'pct',DXA:'dxa'},
   Packer:{toBlob:async()=>({type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
  };
  const c={
