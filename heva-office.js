@@ -117,7 +117,8 @@ async function word(m,teacher=false){
    }
    if(rowsOut.length)children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:rowsOut}));
   }else if(!extra?.chart&&!extra?.diagram&&!extra?.comparison&&!extra?.timeline)for(const paragraph of String(block.text||'').split(/\n+/).map(x=>x.trim()).filter(Boolean)){
-   children.push(line(paragraph,{after:140,box:!visual.large&&tinted&&(!!extra?.box||purpose==='objective'||purpose==='example'),rule:purpose==='example'?visual.theme.accent:main,keepLines:!!response,keepNext:!!response||block.kind==='question'||/^ejemploGuiado\.pasos\.\d+\.accion$/.test(block.path||'')}));
+   const keepProcedureTogether=/^Procedimiento\s+\d+/i.test(String(block.title||''))&&/^Cuidado durante el trabajo$/i.test(String(next?.title||''));
+    children.push(line(paragraph,{after:140,box:!visual.large&&tinted&&(!!extra?.box||purpose==='objective'||purpose==='example'),rule:purpose==='example'?visual.theme.accent:main,keepLines:!!response,keepNext:!!response||keepProcedureTogether||block.kind==='question'||/^ejemploGuiado\.pasos\.\d+\.accion$/.test(block.path||'')}));
   }
   if(extra)children.push(...root.HEVAGuideVisuals.render(root.docx,extra,line,visual.theme));
   // Espacio de producción para talleres de croquis de placas: conserva las
