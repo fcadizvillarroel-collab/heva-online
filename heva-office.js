@@ -178,20 +178,16 @@ function paginatePresentation(section,large=false){
   ?section.text.replace(practice.text,inlinePractice):section.text;
  const dataRows=slideText(content).split(/\n+/).map(x=>x.trim()).filter(Boolean);
  if(classifySlide(section.title||'',[],0)==='sources'&&dataRows.length){
-  // Cada referencia puede venir en dos líneas: descripción y URL.
-  // Reunirlas antes de paginar evita que una dirección quede separada de su fuente.
+  // Un ancho completo evita que las URL largas fragmenten las referencias.
   const entries=[];
   for(const row of dataRows){
-   if(/^https?:\/\//i.test(row)&&entries.length)entries[entries.length-1]+=' · '+row;
+   if(/^https?:\\/\\//i.test(row)&&entries.length)entries[entries.length-1]+=' · '+row;
    else entries.push(row);
   }
   const groups=[];let group=[];
-  for(const entry of entries){
-   if(group.length>=4){groups.push(group);group=[];}
-   group.push(entry);
-  }
+  for(const entry of entries){if(group.length>=4){groups.push(group);group=[];}group.push(entry);}
   if(group.length)groups.push(group);
-  if(groups.every(rows=>rows.every(line=>fitsText([line],5.05,1.72,14))))return groups;
+  if(groups.every(rows=>rows.every(line=>fitsText([line],11.0,1.02,12))))return groups;
  }
  if(!compact&&!question&&section.visualOptions?.graficos!==false&&root.HEVASlideDesign?.role(section)!=='activity'&&root.HEVASlideDesign?.dataChart(dataRows)&&fitsText([dataRows.join('\n')],5.15,3.9,26))return[dataRows];
  // Una secuencia real de tres pasos permanece unida si cada texto cabe en un panel grande.
@@ -347,15 +343,14 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
   });
   slide.hevaVisualType=kind;return;
  }
- if(!illustration&&!activity&&!question&&resources.recuadros&&kind==='sources'&&clean.length>=1&&clean.length<=4&&clean.every(line=>fitsText([line],5.05,1.72,14))){
-  const columns=clean.length>1?2:1,rows=Math.ceil(clean.length/columns),gap=.18,width=columns===2?5.66:8.6;
-  const height=rows===1?2.05:2.05;
+ if(!illustration&&!activity&&!question&&resources.recuadros&&kind==='sources'&&clean.length>=1&&clean.length<=4&&clean.every(line=>fitsText([line],11.0,1.02,12))){
+  const gap=.12,width=11.62,height=Math.min(1.08,(4.48-(clean.length-1)*gap)/clean.length);
   clean.forEach((entry,i)=>{
-   const col=columns===2?i%2:0,row=Math.floor(i/columns),x=columns===2?.86+col*5.94:.86+(11.62-width)/2,y=2.22+row*(height+gap);
+   const x=.86,y=2.15+i*(height+gap);
    const parts=entry.split(/\\s+[·•]\\s+|\\s+—\\s+/),label=parts.length>1?parts.slice(0,-1).join(' · '):'FUENTE '+String(i+1).padStart(2,'0');
    slide.addShape(ppt.ShapeType.roundRect,{x,y,w:width,h:height,rectRadius:.1,line:{color:theme.accent,width:1},fill:{color:i%2?(theme.soft||'F1E7DB'):(theme.panel||'FFFFFF')}});
-   text(label,x+.16,y+.14,width-.32,.3,12,theme.main,true);
-   text(entry,x+.16,y+.52,width-.32,height-.62,14,theme.ink);
+   text(label,x+.16,y+.08,width-.32,.22,11,theme.main,true);
+   text(entry,x+.16,y+.32,width-.32,Math.max(.48,height-.36),12,theme.ink);
   });
   slide.hevaVisualType='sources';return;
  }
@@ -515,6 +510,19 @@ function presentationPages(material,teacher=false){
    else blocks.push({...item});
   }
   sections=blocks.map(item=>({title:item.title,text:slideText(item.text),kind:item.kind||'section',origin:item.path||item.title,fields:item.fields,image:item.image,hideImage:item.hideImage}));
+  // Agrupa criterios consecutivos del taller en una sola diapositiva editable.
+  const groupedSections=[];let criteriaGroup=[];
+  const flushCriteria=()=>{
+   if(!criteriaGroup.length)return;
+   if(criteriaGroup.length===1)groupedSections.push(criteriaGroup[0]);
+   else groupedSections.push({title:'Criterios de evaluación',text:criteriaGroup.map(item=>item.text).join('\\n'),kind:'section',origin:'criteria-group-'+criteriaGroup.map(item=>item.origin).join('|'),role:'',image:null,hideImage:false});
+   criteriaGroup=[];
+  };
+  for(const section of sections){
+   if(/^criterio del taller\\s+\\d+$/i.test(section.title.trim()))criteriaGroup.push(section);
+   else{flushCriteria();groupedSections.push(section);}
+  }
+  flushCriteria();sections=groupedSections;
  }
  const story=root.HEVAPedagogy?.newsText(material);if(isPresentation&&story)sections.unshift({title:'Noticia didáctica · SIMULADA',text:story,kind:'resource'});
  sections=root.HEVASlideDesign?.decorate(material,sections,root.HEVAGuideVisuals?.enabled(material)&&root.HEVASlideDesign.image(material.imagenGuiaHEVA)?{}:root.HEVAContextAssets)||sections;
