@@ -132,13 +132,26 @@ async function word(m,teacher=false){
     line(label,{bold:true,color:main,after:100,keepNext:true}),
     ...Array.from({length:4},()=>answerLine(false))
    ]});
-   children.push(line('Registro de medidas y comprobación',{bold:true,color:main,before:100,after:65,keepNext:true}));
-   children.push(writeTable(
-    ['Dato técnico','Medida de referencia','Medida registrada'],
-    [['Largo','300 mm',''],['Ancho','150 mm',''],['Espesor','6 mm','']],
-    [30,35,35]
-   ));
-   children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[new TableRow({cantSplit:true,children:[sketchCell('VISTA EN PLANTA · 300 mm × 150 mm'),sketchCell('VISTA DE CANTO · ESPESOR 6 mm')]})]}));
+   const register=new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[
+    ['Dato','Referencia','Registro'],
+    ['Largo','300 mm','________'],
+    ['Ancho','150 mm','________'],
+    ['Espesor','6 mm','________']
+   ].map((row,index)=>new TableRow({cantSplit:true,children:row.map(value=>new TableCell({children:[line(value,{bold:index===0,size:Math.max(14,Math.round(visual.wordSize*.72)),after:65})]}))}))});
+   const sketchView=(label)=>[
+    line(label,{bold:true,color:main,size:Math.max(15,Math.round(visual.wordSize*.76)),after:45,keepNext:true}),
+    ...Array.from({length:3},()=>answerLine(false))
+   ];
+   const drawingCell=new TableCell({width:{size:68,type:WidthType.PERCENTAGE},children:[
+    ...sketchView('VISTA EN PLANTA · 300 × 150 mm'),
+    ...sketchView('VISTA DE CANTO · 6 mm')
+   ]});
+   const registerCell=new TableCell({width:{size:32,type:WidthType.PERCENTAGE},children:[
+    line('REGISTRO DE MEDIDAS',{bold:true,color:main,size:Math.max(15,Math.round(visual.wordSize*.76)),after:65,keepNext:true}),
+    register,
+    line('Verifica las tres dimensiones antes de entregar.',{size:Math.max(14,Math.round(visual.wordSize*.68)),after:0})
+   ]});
+   children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[new TableRow({cantSplit:true,children:[drawingCell,registerCell]})]}));
   }
   if(!teacher&&hasWrittenActivity(block)){
    const headings=tableHeadings(block,teacher);
