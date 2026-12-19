@@ -151,3 +151,16 @@ Estas correcciones requieren una nueva ejecución de regresión y una nueva insp
 ### Límites
 
 El fixture valida exportación de un taller controlado con datos y referencias sintéticas. La conversión LibreOffice no garantiza idéntica paginación en Microsoft Word. La ausencia de medios rasterizados en el paquete no es un fallo del fixture: el espacio de croquis se construye con tablas y elementos editables; no valida inserción de imágenes externas.
+
+
+## Ajuste de composición Word — commit `eee920a`
+
+El área de producción se reorganizó en una sola fila de dos columnas: superficie de dibujo con vista en planta y vista de canto a la izquierda; registro de largo, ancho y espesor a la derecha. La fila se marca como indivisible para evitar que el registro y las vistas se separen entre páginas. Es un cambio de composición pendiente de renderizado, no una mejora visual ya validada.
+
+### Estado de ejecución
+
+- El commit está en la rama del PR #123.
+- El estado combinado del commit informa un check Vercel exitoso.
+- No se obtuvo una ejecución nueva de GitHub Actions asociada a este commit; por tanto, no se atribuyen a esta versión los resultados de regresión anteriores.
+- La descarga de repositorio desde este entorno no estuvo disponible para ejecutar localmente la suite.
+- Pendiente: renderizar la versión `eee920a`, inspeccionar DOCX/PPTX completos y ejecutar `heva-regression.yml` antes de aceptar el cambio.
