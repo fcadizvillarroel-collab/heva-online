@@ -61,10 +61,11 @@ const presentation = {
 (async()=>{
   const wordBlob=await global.HEVAOffice.word(workshop,false);
   fs.writeFileSync(path.join(root,'taller-croquis-generado.docx'),Buffer.from(await wordBlob.arrayBuffer()));
+  process.chdir(root);
   await global.HEVAOffice.powerpoint(presentation,false);
-  const pptSource=path.resolve('Taller de croquis acotado · Construcciones Metálicas_estudiante.pptx');
-  const pptTarget=path.join(root,'taller-croquis-generado.pptx');
-  if(!fs.existsSync(pptSource)) throw new Error('El exportador PowerPoint no creó el archivo esperado: '+pptSource);
+  const pptSource=fs.readdirSync('.').filter(name=>name.endsWith('_estudiante.pptx'))[0];
+  const pptTarget=path.resolve('taller-croquis-generado.pptx');
+  if(!pptSource) throw new Error('El exportador PowerPoint no creó un PPTX en '+root);
   fs.renameSync(pptSource,pptTarget);
   for(const file of ['taller-croquis-generado.docx','taller-croquis-generado.pptx']){
     const stat=fs.statSync(path.join(root,file));
