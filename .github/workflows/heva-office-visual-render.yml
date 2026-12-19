@@ -27,6 +27,15 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install real Office engines for exporter validation
+        run: npm install --no-save --no-package-lock docx@9.5.1 pptxgenjs@4.0.1
+
+      - name: Generate DOCX and PPTX with HEVA production exporters
+        run: node scripts/generate_office_visual_fixtures.cjs "$RUNNER_TEMP/heva-office-generated"
+
+      - name: Audit newly generated Office packages
+        run: python3 scripts/audit_office_exports.py "$RUNNER_TEMP/heva-office-generated/taller-croquis-generado.docx" "$RUNNER_TEMP/heva-office-generated/taller-croquis-generado.pptx"
+
       - name: Install LibreOffice and PDF inspection tools
         run: |
           sudo apt-get update
@@ -40,8 +49,8 @@ jobs:
           set -euo pipefail
           OUT="$RUNNER_TEMP/heva-office-visual"
           mkdir -p "$OUT/word" "$OUT/slides"
-          WORD="docs/evidencias/heva-ppt-taller/taller-corregido.docx"
-          PPT="docs/evidencias/heva-ppt-taller/taller-corregido.pptx"
+          WORD="$RUNNER_TEMP/heva-office-generated/taller-croquis-generado.docx"
+          PPT="$RUNNER_TEMP/heva-office-generated/taller-croquis-generado.pptx"
           test -s "$WORD"
           test -s "$PPT"
 
@@ -67,6 +76,6 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: heva-office-visual-render
-          path: ${{ runner.temp }}/heva-office-visual/
+          path: |\n            ${{ runner.temp }}/heva-office-visual/\n            ${{ runner.temp }}/heva-office-generated/
           retention-days: 14
           if-no-files-found: warn
