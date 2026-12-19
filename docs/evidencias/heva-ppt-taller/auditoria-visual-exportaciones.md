@@ -90,3 +90,32 @@ La ejecución GitHub Actions `50426745139` generó un DOCX y un PPTX llamando a 
 ### Estado actualizado
 
 La generación real, auditoría de paquetes, conversión PDF y revisión de las 8 páginas renderizadas están verificadas para esta muestra. Se mantienen pendientes la prueba con múltiples fuentes extensas, la inspección de otros tipos de material y la validación de paginación en Microsoft Word. No se declara cerrada la calidad pedagógica ni disciplinar por esta prueba.
+
+
+## Segunda lectura de las vistas previas generadas — 19 de diciembre de 2026
+
+Se inspeccionaron individualmente las ocho imágenes del artefacto `17284657092`, no solo el manifiesto de conversión. Esta lectura más detallada precisa los hallazgos anteriores:
+
+### Word (2 páginas)
+
+- **Página 1:** la zona de producción de las dos vistas ocupa un área amplia y funcional. Los rótulos incluyen 300 mm × 150 mm y espesor 6 mm. La tabla de medidas queda en la página 2.
+- **Página 2:** tabla, procedimiento y dos criterios quedan agrupados en la mitad superior; la mitad inferior queda mayormente libre. La separación entre zona de dibujo y registro de medidas obliga a cambiar de página para completar la misma tarea.
+- **Hallazgo:** no se trata de un error de exportación, pero sí de una oportunidad de diseño didáctico. Conviene evaluar si la tabla de medidas puede acercarse al área de croquis sin reducir el espacio de dibujo. Si no cabe de manera legible, mantener el salto es preferible a comprimirlo.
+- **Criterios Word:** permanecen como bloques consecutivos «Criterio del taller 1» y «Criterio del taller 2»; la agrupación en matriz se implementó en PowerPoint, no en Word. No afirmar que ambos formatos están agrupados.
+
+### PowerPoint (6 diapositivas)
+
+- **Diapositiva 1:** portada.
+- **Diapositiva 2:** objetivo, presentado en dos paneles; jerarquía legible, aunque queda espacio libre considerable.
+- **Diapositiva 3:** tres dimensiones en filas claramente identificables.
+- **Diapositiva 4:** procedimiento en una caja amplia; legible, pero con mucho espacio sin uso.
+- **Diapositiva 5:** cuatro criterios agrupados en una cuadrícula 2×2; composición clara y equilibrada.
+- **Diapositiva 6:** una sola fuente de texto breve, sin URL. La tarjeta ocupa una fracción pequeña de la diapositiva. Este fixture no prueba el comportamiento de varias fuentes, enlaces extensos ni paginación de referencias.
+
+### Auditoría OOXML y advertencias
+
+La auditoría de los archivos recién generados informó cero errores, cero relaciones rotas y 18 partes XML verificadas en DOCX / 40 en PPTX. Informó también una advertencia en cada archivo: `No embedded media; check whether visuals were requested`. La advertencia es consistente con esta muestra: los espacios de croquis y paneles se construyen con tablas, líneas y formas editables, no con imágenes incrustadas. No debe ocultarse la advertencia ni interpretarse como fallo de paquete; sí recuerda que esta muestra no verifica la inserción de recursos gráficos rasterizados.
+
+### Conclusión revisada
+
+La generación real y la conversión son reproducibles y correctas para el fixture. La muestra acredita un espacio de dibujo editable y una diapositiva de criterios visualmente mejorada. No acredita el tratamiento de referencias bibliográficas extensas ni resuelve aún la fragmentación Word entre croquis y registro de medidas. Esos dos puntos quedan como próximos objetivos de diseño y deben tener una nueva prueba visual específica antes de considerarlos cerrados.
