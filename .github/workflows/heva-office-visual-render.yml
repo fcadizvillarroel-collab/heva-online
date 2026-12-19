@@ -9,6 +9,8 @@ on:
       - ".github/workflows/heva-office-visual-render.yml"
       - ".github/workflows/heva-regression.yml"
       - "heva-office.js"
+      - "scripts/generate_office_visual_fixtures.cjs"
+      - "scripts/audit_office_exports.py"
       - "heva-slide-design.js"
       - "tests/slide-design.test.cjs"
       - "tests/document-package-quality.test.cjs"
