@@ -1,7 +1,7 @@
 name: HEVA regression checks
 on:
   push:
-    branches: [main]
+    branches: [main, quality/document-package-integrity]
   pull_request:
 permissions:
   contents: read
