@@ -233,3 +233,48 @@ test('long source URLs use compact full-width cards and preserve every reference
  for(let i=1;i<=5;i++)assert.ok(elements.some(x=>x.text?.includes('Referencia '+i)&&x.text.includes('archivo-de-referencia-'+i)));
  assert.ok(elements.every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=13.34&&x.y+x.h<=7.51));
 });
+
+
+test('Word export executes and inserts the plate sketch workspace for a real workshop material',async()=>{
+ const nodes=[];
+ class Node {constructor(props={}){this.props=props;Object.assign(this,props);nodes.push(this)}}
+ class MockDocument extends Node {}
+ class MockFooter extends Node {}
+ const docx={
+  Document:MockDocument,Paragraph:Node,TextRun:Node,Footer:MockFooter,
+  HeadingLevel:{HEADING_1:'h1',HEADING_2:'h2',HEADING_3:'h3'},
+  AlignmentType:{RIGHT:'right'},PageNumber:{CURRENT:'PAGE'},
+  Table:Node,TableRow:Node,TableCell:Node,WidthType:{PERCENTAGE:'pct'},
+  Packer:{toBlob:async()=>({type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'})}
+ };
+ const c={
+  HEVA:require('../heva-core.js'),
+  HEVAPedagogy:require('../heva-pedagogy.js'),
+  HEVATemplates:require('../heva-templates.js'),
+  HEVASlideDesign:D,
+  HEVAGuideVisuals:require('../heva-guide-visuals.js'),
+  docx,
+  document:{head:{append(){}},body:{appendChild(){}},createElement:()=>({click(){},remove(){}})},
+  URL:{createObjectURL:()=> 'blob:heva-test',revokeObjectURL(){}},
+  setTimeout:()=>{}
+ };
+ vm.createContext(c);
+ for(const name of ['heva-visual-assets.js','heva-context-assets.js','heva-office.js'])
+  vm.runInContext(fs.readFileSync(require.resolve('../'+name),'utf8'),c);
+ const material={
+  tipoMaterial:'TALLER',versionPedagogica:3,titulo:'Taller de croquis acotado',
+  asignatura:'Construcciones Metálicas',nivel:'Segundo Nivel Medio',
+  objetivoAprendizaje:'Representar piezas metálicas mediante croquis acotados.',
+  desafioTaller:'Elabora un croquis técnico de la pieza.',
+  productoEsperado:'Elabora un croquis de una placa rectangular de 300 mm de largo, 150 mm de ancho y 6 mm de espesor.',
+  recursos:['Papel','Regla graduada'],
+  procedimientoTaller:[{accion:'Lee las dimensiones de la pieza.',cuidado:'Conserva las unidades.'}],
+  listaCotejoTP:[{criterio:'Precisión dimensional',indicador:'Incluye las tres dimensiones.'}]
+ };
+ const blob=await c.HEVAOffice.word(material,false);
+ assert.equal(blob.type,'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+ const serialized=JSON.stringify(nodes.map(n=>n.props));
+ for(const phrase of ['Espacio de trabajo · croquis acotado','VISTA EN PLANTA · 300 mm × 150 mm','VISTA DE CANTO · ESPESOR 6 mm','Registro de medidas y comprobación','300 mm','150 mm','6 mm'])
+  assert.ok(serialized.includes(phrase),'La exportación Word debe contener: '+phrase);
+ assert.ok(nodes.some(n=>Array.isArray(n.rows)),'Debe generar una tabla editable para registrar las medidas.');
+});
