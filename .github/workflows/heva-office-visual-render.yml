@@ -78,6 +78,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: heva-office-visual-render
-          path: |\n            ${{ runner.temp }}/heva-office-visual/\n            ${{ runner.temp }}/heva-office-generated/
+          path: |
+            ${{ runner.temp }}/heva-office-visual/
+            ${{ runner.temp }}/heva-office-generated/
           retention-days: 14
           if-no-files-found: warn
