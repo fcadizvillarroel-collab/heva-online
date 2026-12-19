@@ -200,3 +200,13 @@ test('A standalone question follows its long stimulus and stays with its alterna
  for(const option of options)assert.ok(final.includes(option));
  assert.equal(pages.flat().join(' ').replace(/\s+/g,' '),[stimulus,prompt,...options].join(' '));
 });
+
+test('Word technical plate workshop reserves two sketch views and a measurement record without changing source dimensions',()=>{
+ const source=fs.readFileSync(require.resolve('../heva-office.js'),'utf8');
+ assert.match(source,/let plateSketchWorkspaceAdded=false/);
+ assert.match(source,/VISTA EN PLANTA · 300 mm × 150 mm/);
+ assert.match(source,/VISTA DE CANTO · ESPESOR 6 mm/);
+ assert.match(source,/\['Dato técnico','Medida de referencia','Medida registrada'\]/);
+ assert.match(source,/\['Largo','300 mm',''\],\['Ancho','150 mm',''\],\['Espesor','6 mm',''\]/);
+ assert.doesNotMatch(source,/root\.HEVAPlateSketchWorkspaceAdded/);
+});
