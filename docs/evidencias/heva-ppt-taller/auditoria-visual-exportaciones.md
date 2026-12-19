@@ -52,3 +52,17 @@
 ## Límites de esta auditoría
 
 Esta revisión evalúa composición y legibilidad a partir de las páginas renderizadas. No certifica la validez disciplinar completa del taller, la accesibilidad para cada estudiante ni la paginación exacta en todas las versiones de Word. Esas dimensiones requieren controles específicos adicionales.
+
+## Seguimiento de correcciones — 19 de diciembre de 2026
+
+Se incorporaron cambios en la rama de calidad después de la inspección de las 18 diapositivas y las 4 páginas renderizadas:
+
+- **Criterios del taller:** los bloques consecutivos «Criterio del taller 1…N» se agrupan en una diapositiva titulada «Criterios de evaluación», conservando íntegros los textos y el orden.
+- **Fuentes en PowerPoint:** se amplió el ancho de composición para referencias largas y se compactaron las tarjetas en una columna legible; la paginación agrupa hasta cuatro referencias cuando caben en el área disponible.
+- **Espacio de croquis en Word:** se añadió una zona de trabajo con vista en planta, vista de canto y tabla para registrar largo, ancho y espesor, condicionada a la detección de la tarea de placa rectangular del taller.
+- **Regresión:** ejecución GitHub Actions `50423210228` completada correctamente; 1.277 pruebas aprobadas, 0 fallidas; validación de sintaxis y contratos HEVA y auditoría OOXML completadas.
+- **Renderizado posterior:** ejecución `50423210267` iniciada para esta revisión; al registrar este seguimiento todavía no había terminado.
+
+### Estado de validación
+
+Los cambios de agrupación y presentación están cubiertos por pruebas unitarias. La aprobación visual final queda pendiente de inspeccionar el nuevo artefacto de renderizado. La zona de croquis Word también requiere una exportación real del material de taller para comprobar su activación, dimensiones de página y espacio útil; la auditoría OOXML no sustituye esa comprobación.
