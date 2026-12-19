@@ -70,7 +70,7 @@ jobs:
             pdftoppm -jpeg -r 110 "$pdf" "$preview_dir/page"
             rendered="$(find "$preview_dir" -maxdepth 1 -type f -name 'page-*.jpg' | wc -l)"
             test "$rendered" -eq "$pages"
-            printf '%s pages=%s previews=%s\\n' "$(basename "$pdf")" "$pages" "$rendered" | tee -a "$OUT/render-manifest.txt"
+            printf '%s pages=%s previews=%s\n' "$(basename "$pdf")" "$pages" "$rendered" | tee -a "$OUT/render-manifest.txt"
           done
 
       - name: Upload PDFs, page previews and render manifest
