@@ -210,3 +210,26 @@ test('Word technical plate workshop reserves two sketch views and a measurement 
  assert.match(source,/\['Largo','300 mm',''\],\['Ancho','150 mm',''\],\['Espesor','6 mm',''\]/);
  assert.doesNotMatch(source,/root\.HEVAPlateSketchWorkspaceAdded/);
 });
+
+test('consecutive workshop criteria are grouped into one editable evaluation slide',()=>{
+ const O=office(),criteria=[
+  {criterio:'Precisión dimensional',indicador:'La planta indica 300 mm y 150 mm.'},
+  {criterio:'Uso de líneas de cota',indicador:'Las líneas están separadas del contorno.'},
+  {criterio:'Claridad gráfica',indicador:'El dibujo es limpio y legible.'},
+  {criterio:'Información general',indicador:'Incluye nombre de pieza y unidad.'}
+ ];
+ const v=O.preview({tipoMaterial:'TALLER',versionPedagogica:3,titulo:'Taller de croquis',objetivoAprendizaje:'Representar una placa.',desafioTaller:'Elabora un croquis.',productoEsperado:'Dos vistas acotadas.',recursos:['Papel','Regla'],procedimientoTaller:[{accion:'Lee las medidas.',cuidado:'Verifica unidades.'},{accion:'Dibuja las vistas.',cuidado:'No deformes la proporción.'},{accion:'Acota el dibujo.',cuidado:'Mantén legibles las cifras.'}],listaCotejoTP:criteria});
+ const pages=v.pages.slice(1),group=pages.filter(p=>p.elements.some(x=>x.text==='Criterios de evaluación'));
+ assert.equal(group.length,1);
+ const texts=group[0].elements.filter(x=>x.kind==='text').map(x=>x.text).join(' ');
+ for(const item of criteria){assert.ok(texts.includes(item.criterio));assert.ok(texts.includes(item.indicador));}
+ assert.ok(!pages.some(p=>p.elements.some(x=>/^Criterio del taller [1-4]$/.test(x.text||''))));
+});
+test('long source URLs use compact full-width cards and preserve every reference',()=>{
+ const O=office(),sources=Array.from({length:5},(_,i)=>'Referencia '+(i+1)+' · institución técnica\nhttps://fuentes.example.org/documentos/archivo-de-referencia-'+(i+1)+'-con-orientaciones-y-material-complementario.pdf').join('\n');
+ const v=O.preview({tipoMaterial:'PRESENTACION',titulo:'Taller técnico',diapositivas:[{titulo:'Fuentes consultadas',contenido:[sources]}]});
+ const pages=v.pages.slice(1),sourcePages=pages.filter(p=>p.visualKind==='sources'),elements=sourcePages.flatMap(p=>p.elements);
+ assert.ok(sourcePages.length<=2,'Cinco referencias legibles no deben convertirse en cinco diapositivas.');
+ for(let i=1;i<=5;i++)assert.ok(elements.some(x=>x.text?.includes('Referencia '+i)&&x.text.includes('archivo-de-referencia-'+i)));
+ assert.ok(elements.every(x=>x.x>=0&&x.y>=0&&x.x+x.w<=13.34&&x.y+x.h<=7.51));
+});
