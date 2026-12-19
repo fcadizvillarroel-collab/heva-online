@@ -55,7 +55,13 @@ const presentation = {
     {titulo:'Datos de la pieza',contenido:['Largo: 300 mm','Ancho: 150 mm','Espesor: 6 mm']},
     {titulo:'Procedimiento',contenido:['Observa las dimensiones de referencia.','Dibuja la vista en planta.','Representa la vista de canto.','Comprueba y rotula las cotas.']},
     {titulo:'Criterios de evaluación',contenido:['Representa las dos vistas solicitadas.','Incluye las cotas de 300 mm y 150 mm.','Indica el espesor de 6 mm.','Mantiene limpieza y legibilidad.']},
-    {titulo:'Fuentes consultadas',contenido:['Especialidad Construcciones Metálicas · Plan de estudios técnico-profesional.']}
+    {titulo:'Fuentes consultadas',contenido:[
+      'Referencia de prueba 1 · https://example.org/documentos/educacion-tecnico-profesional/construcciones-metalicas/modulo-introduccion-y-representacion-tecnica.pdf',
+      'Referencia de prueba 2 · https://example.org/repositorio/curriculum/educacion-personas-jovenes-adultas/bases-curriculares/segundo-nivel-medio.pdf',
+      'Referencia de prueba 3 · https://example.org/recursos/ensenanza/representacion-grafica/normalizacion-y-acotacion-de-piezas-metalicas.html',
+      'Referencia de prueba 4 · https://example.org/archivo/documental/manuales/lectura-de-planos-y-verificacion-dimensional-en-talleres.pdf',
+      'Referencia de prueba 5 · https://example.org/publicaciones/estandares-tecnicos/dibujo-industrial/vistas-ortogonales-y-lineas-de-cota.pdf'
+    ]}
   ]
 };
 (async()=>{
