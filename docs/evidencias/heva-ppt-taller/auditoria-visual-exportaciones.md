@@ -119,3 +119,35 @@ La auditoría de los archivos recién generados informó cero errores, cero rela
 ### Conclusión revisada
 
 La generación real y la conversión son reproducibles y correctas para el fixture. La muestra acredita un espacio de dibujo editable y una diapositiva de criterios visualmente mejorada. No acredita el tratamiento de referencias bibliográficas extensas ni resuelve aún la fragmentación Word entre croquis y registro de medidas. Esos dos puntos quedan como próximos objetivos de diseño y deben tener una nueva prueba visual específica antes de considerarlos cerrados.
+
+
+## Inspección visual adicional — ejecución 50435632007
+
+**Artefacto:** `17288765430` · **commit inspeccionado:** `35381ef7de44f96b7afd94786ce4829c7105818a`.
+
+La conversión con LibreOffice terminó correctamente. Se inspeccionaron las dos páginas Word y las siete diapositivas renderizadas.
+
+### Word: hallazgos confirmados
+
+- La tabla de registro conserva las tres filas (largo 300 mm, ancho 150 mm y espesor 6 mm) en la primera página.
+- El espacio de las dos vistas queda en la segunda página. La separación entre registro y superficie de dibujo debilita la continuidad de la tarea.
+- La tabla de criterios ya se agrupa bajo «Criterios de evaluación», pero el nombre de cada criterio se había reducido a la palabra genérica «Criterio».
+- La fila de encabezado de la tabla de medidas se repite en la página siguiente, generando ruido visual.
+
+### PowerPoint: hallazgos confirmados
+
+- Las cinco referencias se conservan y son legibles, pero la distribución 4+1 deja la última diapositiva de fuentes casi vacía.
+- Las URL largas se muestran completas y pueden ocupar varias líneas; son referencias sintéticas de prueba (`example.org`), no fuentes curriculares verificadas.
+
+### Correcciones posteriores a esta inspección
+
+En commits `01e85d9` y `d74ff03`:
+- se desactivó la repetición automática de encabezados de las tablas Word de una sola instancia;
+- se recupera el nombre del criterio desde el texto anterior a los dos puntos, cuando existe, en vez de repetir «Criterio»;
+- las fuentes se distribuyen en grupos de hasta tres, para equilibrar una secuencia de cinco como 3+2.
+
+Estas correcciones requieren una nueva ejecución de regresión y una nueva inspección visual antes de aceptarse.
+
+### Límites
+
+El fixture valida exportación de un taller controlado con datos y referencias sintéticas. La conversión LibreOffice no garantiza idéntica paginación en Microsoft Word. La ausencia de medios rasterizados en el paquete no es un fallo del fixture: el espacio de croquis se construye con tablas y elementos editables; no valida inserción de imágenes externas.
