@@ -45,7 +45,7 @@ jobs:
           libreoffice --version
           pdfinfo -v
 
-      - name: Convert committed DOCX and PPTX evidence to PDF
+      - name: Convert generated DOCX and PPTX to PDF
         shell: bash
         run: |
           set -euo pipefail
