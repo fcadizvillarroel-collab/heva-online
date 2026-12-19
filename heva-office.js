@@ -181,7 +181,7 @@ function paginatePresentation(section,large=false){
   // Un ancho completo evita que las URL largas fragmenten las referencias.
   const entries=[];
   for(const row of dataRows){
-   if(/^https?:\\/\\//i.test(row)&&entries.length)entries[entries.length-1]+=' · '+row;
+   if(/^https?:\/\//i.test(row)&&entries.length)entries[entries.length-1]+=' · '+row;
    else entries.push(row);
   }
   const groups=[];let group=[];
@@ -347,7 +347,7 @@ function addContent(ppt,theme,slide,title,lines,section,index=0,scene={}){
   const gap=.12,width=11.62,height=Math.min(1.08,(4.48-(clean.length-1)*gap)/clean.length);
   clean.forEach((entry,i)=>{
    const x=.86,y=2.15+i*(height+gap);
-   const parts=entry.split(/\\s+[·•]\\s+|\\s+—\\s+/),label=parts.length>1?parts.slice(0,-1).join(' · '):'FUENTE '+String(i+1).padStart(2,'0');
+   const parts=entry.split(/\s+[·•]\s+|\s+—\s+/),label=parts.length>1?parts.slice(0,-1).join(' · '):'FUENTE '+String(i+1).padStart(2,'0');
    slide.addShape(ppt.ShapeType.roundRect,{x,y,w:width,h:height,rectRadius:.1,line:{color:theme.accent,width:1},fill:{color:i%2?(theme.soft||'F1E7DB'):(theme.panel||'FFFFFF')}});
    text(label,x+.16,y+.08,width-.32,.22,11,theme.main,true);
    text(entry,x+.16,y+.32,width-.32,Math.max(.48,height-.36),12,theme.ink);
@@ -515,11 +515,11 @@ function presentationPages(material,teacher=false){
   const flushCriteria=()=>{
    if(!criteriaGroup.length)return;
    if(criteriaGroup.length===1)groupedSections.push(criteriaGroup[0]);
-   else groupedSections.push({title:'Criterios de evaluación',text:criteriaGroup.map(item=>item.text).join('\\n'),kind:'section',origin:'criteria-group-'+criteriaGroup.map(item=>item.origin).join('|'),role:'',image:null,hideImage:false});
+   else groupedSections.push({title:'Criterios de evaluación',text:criteriaGroup.map(item=>item.text).join('\n'),kind:'section',origin:'criteria-group-'+criteriaGroup.map(item=>item.origin).join('|'),role:'',image:null,hideImage:false});
    criteriaGroup=[];
   };
   for(const section of sections){
-   if(/^criterio del taller\\s+\\d+$/i.test(section.title.trim()))criteriaGroup.push(section);
+   if(/^criterio del taller\s+\d+$/i.test(section.title.trim()))criteriaGroup.push(section);
    else{flushCriteria();groupedSections.push(section);}
   }
   flushCriteria();sections=groupedSections;
