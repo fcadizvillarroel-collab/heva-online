@@ -1,0 +1,85 @@
+name: HEVA Office visual rendering
+
+on:
+  push:
+    branches:
+      - quality/document-package-integrity
+    paths:
+      - "docs/evidencias/heva-ppt-taller/**"
+      - ".github/workflows/heva-office-visual-render.yml"
+      - ".github/workflows/heva-regression.yml"
+      - "heva-office.js"
+      - "scripts/generate_office_visual_fixtures.cjs"
+      - "scripts/audit_office_exports.py"
+      - "heva-slide-design.js"
+      - "tests/slide-design.test.cjs"
+      - "tests/document-package-quality.test.cjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-office-evidence:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout branch under review
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Install real Office engines for exporter validation
+        run: npm install --no-save --no-package-lock docx@9.5.1 pptxgenjs@4.0.1
+
+      - name: Generate DOCX and PPTX with HEVA production exporters
+        run: node scripts/generate_office_visual_fixtures.cjs "$RUNNER_TEMP/heva-office-generated"
+
+      - name: Audit newly generated Office packages
+        run: python3 scripts/audit_office_exports.py "$RUNNER_TEMP/heva-office-generated/taller-croquis-generado.docx" "$RUNNER_TEMP/heva-office-generated/taller-croquis-generado.pptx"
+
+      - name: Install LibreOffice and PDF inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libreoffice-writer libreoffice-impress poppler-utils
+          libreoffice --version
+          pdfinfo -v
+
+      - name: Convert generated DOCX and PPTX to PDF
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/heva-office-visual"
+          mkdir -p "$OUT/word" "$OUT/slides"
+          WORD="$RUNNER_TEMP/heva-office-generated/taller-croquis-generado.docx"
+          PPT="$RUNNER_TEMP/heva-office-generated/taller-croquis-generado.pptx"
+          test -s "$WORD"
+          test -s "$PPT"
+
+          timeout 180s libreoffice -env:UserInstallation="file://$RUNNER_TEMP/lo-profile-word" --headless --convert-to pdf --outdir "$OUT/word" "$WORD"
+          timeout 180s libreoffice -env:UserInstallation="file://$RUNNER_TEMP/lo-profile-slides" --headless --convert-to pdf --outdir "$OUT/slides" "$PPT"
+          cp "$OUT/word/taller-croquis-generado.pdf" "$OUT/taller-croquis-generado-word.pdf"
+          cp "$OUT/slides/taller-croquis-generado.pdf" "$OUT/taller-croquis-generado-slides.pdf"
+
+          for pdf in "$OUT/taller-croquis-generado-word.pdf" "$OUT/taller-croquis-generado-slides.pdf"; do
+            test -s "$pdf"
+            pages="$(pdfinfo "$pdf" | awk '/^Pages:/ {print $2}')"
+            [[ "$pages" =~ ^[1-9][0-9]*$ ]]
+            preview_dir="$OUT/$(basename "${pdf%.pdf}")-pages"
+            mkdir -p "$preview_dir"
+            pdftoppm -jpeg -r 110 "$pdf" "$preview_dir/page"
+            rendered="$(find "$preview_dir" -maxdepth 1 -type f -name 'page-*.jpg' | wc -l)"
+            test "$rendered" -eq "$pages"
+            printf '%s pages=%s previews=%s\n' "$(basename "$pdf")" "$pages" "$rendered" | tee -a "$OUT/render-manifest.txt"
+          done
+
+      - name: Upload PDFs, page previews and render manifest
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: heva-office-visual-render
+          path: |
+            ${{ runner.temp }}/heva-office-visual/
+            ${{ runner.temp }}/heva-office-generated/
+          retention-days: 14
+          if-no-files-found: warn
