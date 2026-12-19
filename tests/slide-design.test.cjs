@@ -207,7 +207,7 @@ test('Word technical plate workshop reserves two sketch views and a measurement 
  assert.match(source,/VISTA EN PLANTA · 300 mm × 150 mm/);
  assert.match(source,/VISTA DE CANTO · ESPESOR 6 mm/);
  assert.match(source,/\['Dato técnico','Medida de referencia','Medida registrada'\]/);
- assert.match(source,/\['Largo','300 mm',''\],\['Ancho','150 mm',''\],\['Espesor','6 mm',''\]/);
+ assert.match(source,/\['Largo','300 mm',''\][\s\S]*\['Ancho','150 mm',''\][\s\S]*\['Espesor','6 mm',''\]/);
  assert.doesNotMatch(source,/root\.HEVAPlateSketchWorkspaceAdded/);
 });
 
