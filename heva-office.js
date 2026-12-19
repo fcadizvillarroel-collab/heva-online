@@ -60,7 +60,9 @@ async function word(m,teacher=false){
    const criteria=[];
    for(let i=blockIndex;i<blocks.length&&/^Criterio del taller\s+\d+/i.test(String(blocks[i].title||''));i++){
     groupedCriteria.add(i);
-    criteria.push([String(blocks[i].title).replace(/^Criterio del taller\s+\d+/i,'Criterio').trim(),String(blocks[i].text||'').trim()]);
+    const indicator=String(blocks[i].text||'').trim();
+    const split=indicator.match(/^([^:]{3,70}):\s*(.+)$/);
+    criteria.push([split?split[1].trim():'Criterio '+(i-blockIndex+1),split?split[2].trim():indicator]);
    }
    children.push(new Paragraph({text:'Criterios de evaluación',heading:HeadingLevel.HEADING_2,spacing:{before:240,after:110},keepNext:true}));
    children.push(writeTable(['Criterio','Indicador observable'],criteria,[35,65]));
