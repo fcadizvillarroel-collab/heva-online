@@ -51,6 +51,7 @@ async function word(m,teacher=false){
  children.push(line('ESCUELA HÉCTOR VALENZUELA CEA · EPJA',{bold:true,color:main,size:Math.max(20,visual.large?visual.wordSize:20),after:160,keepNext:true}));
  children.push(new Paragraph({text:material.titulo||'Material educativo',heading:HeadingLevel.HEADING_1,spacing:{after:220},keepNext:true}));
  children.push(line([material.asignatura,material.nivel,material.temaEspecifico].filter(Boolean).join(' · '),{color:main,bold:true,after:220,box:decorativeBoxes,keepNext:true}));
+ let plateSketchWorkspaceAdded=false;
  for(const [blockIndex,block] of blocks.entries()){
   if(block.path==='titulo'||(block===blocks[0]&&block.title===material.titulo))continue;
   if(block.kind==='option'){
@@ -109,8 +110,8 @@ async function word(m,teacher=false){
   // medidas originales y ofrece dos superficies paralelas para las vistas.
   const sketchSource=JSON.stringify(material);
   const needsPlateSketch=!teacher&&/croquis/i.test(sketchSource)&&/placa rectangular/i.test(sketchSource)&&/300\s*mm/i.test(sketchSource)&&/150\s*mm/i.test(sketchSource)&&/6\s*mm/i.test(sketchSource);
-  if(needsPlateSketch&&!root.HEVAPlateSketchWorkspaceAdded&&/producto del taller|producto esperado/i.test(block.title||'')){
-   root.HEVAPlateSketchWorkspaceAdded=true;
+  if(needsPlateSketch&&!plateSketchWorkspaceAdded&&/producto del taller|producto esperado/i.test(block.title||'')){
+   plateSketchWorkspaceAdded=true;
    children.push(new Paragraph({text:'Espacio de trabajo · croquis acotado',heading:HeadingLevel.HEADING_2,spacing:{before:260,after:100},keepNext:true}));
    children.push(line('Realiza las dos vistas solicitadas. Mantén proporción, identifica las líneas de cota y escribe las medidas en milímetros.',{after:130,keepLines:true}));
    const sketchCell=(label)=>new TableCell({width:{size:50,type:WidthType.PERCENTAGE},children:[
