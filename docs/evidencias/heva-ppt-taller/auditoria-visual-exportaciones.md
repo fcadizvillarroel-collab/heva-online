@@ -2,7 +2,8 @@
 
 **PR:** #123 — Integridad de paquetes documentales  
 **Rama:** `quality/document-package-integrity`  
-**Evidencia:** ejecución de GitHub Actions `49201500623` (renderizado visual exitoso)  
+**Evidencia histórica:** ejecución de GitHub Actions `49201500623` (18 diapositivas y 4 páginas; material anterior).  
+**Evidencia actual:** ejecución `50426745139` (exportadores reales, 6 diapositivas y 2 páginas Word); artefacto `17283799558`.  
 **Alcance:** revisión visual del taller de croquis acotado de una placa rectangular en papel. No modifica contenidos curriculares ni fuentes.
 
 ## Resultado técnico
@@ -67,3 +68,25 @@ Se incorporaron cambios en la rama de calidad después de la inspección de las 
 ### Estado de validación
 
 Los cambios de agrupación y presentación están cubiertos por pruebas unitarias. La aprobación visual final sigue pendiente: el workflow de renderizado convierte los archivos de evidencia comprometidos, no genera documentos nuevos mediante los exportadores actuales. La zona de croquis Word cuenta con una prueba de ejecución del flujo con motor simulado; aún requiere exportación real del material de taller y revisión de su paginación, dimensiones y espacio útil. La auditoría OOXML no sustituye esas comprobaciones.
+
+
+## Revisión de exportadores reales — 19 de diciembre de 2026
+
+La ejecución GitHub Actions `50426745139` generó un DOCX y un PPTX llamando a `HEVAOffice.word()` y `HEVAOffice.powerpoint()` con los motores reales `docx@9.5.1` y `pptxgenjs@4.0.1`. Los archivos se auditaron y se convirtieron con LibreOffice 24.2.7.2 a PDF. El artefacto `heva-office-visual-render` (ID `17283799558`) contiene los dos archivos Office, los PDF y las vistas previas.
+
+- DOCX: 9.907 bytes; PDF de 2 páginas; 2 imágenes de vista previa.
+- PPTX: 110.307 bytes; PDF de 6 diapositivas; 6 imágenes de vista previa.
+- La conversión terminó sin error y el número de vistas previas coincide con el número de páginas detectado en cada PDF.
+- La auditoría de los paquetes generados terminó correctamente. La regresión `50426745211` aprobó 1.278 pruebas, 0 fallidas; sintaxis, contratos y auditoría OOXML también terminaron correctamente.
+
+### Hallazgos de inspección visual de la muestra actual
+
+1. **Word — zona de croquis:** las vistas en planta y de canto, y la tabla de largo, ancho y espesor, aparecen en el documento. La zona de dibujo queda en la primera página y es utilizable como espacio en blanco para producción del estudiante.
+2. **Word — distribución:** el registro de medidas, el procedimiento y los criterios pasan a la segunda página. La página no está vacía, pero conserva bastante espacio inferior sin uso. Se recomienda probar una redistribución que acerque el registro de medidas a la zona de croquis y evite fragmentar el trabajo, siempre que no reduzca el espacio de dibujo.
+3. **PowerPoint — jerarquía:** la muestra presenta portada diferenciada y secciones distinguibles para objetivo, datos de la pieza, procedimiento y criterios. Los cuatro criterios quedan agrupados en una sola diapositiva.
+4. **PowerPoint — fuentes:** la muestra incluye una sola referencia, por lo que no permite validar el comportamiento de agrupación con varias referencias ni URLs largas. La diapositiva queda visualmente despejada; debe probarse con un caso bibliográfico más exigente antes de dar por cerrada esa parte.
+5. **Límite de la muestra:** el fixture es una muestra técnica controlada, no una generación completa desde el flujo de IA ni una certificación de calidad curricular. La inspección confirma integridad de exportación y composición de esta muestra, no todos los tipos de material ni todos los contenidos posibles.
+
+### Estado actualizado
+
+La generación real, auditoría de paquetes, conversión PDF y revisión de las 8 páginas renderizadas están verificadas para esta muestra. Se mantienen pendientes la prueba con múltiples fuentes extensas, la inspección de otros tipos de material y la validación de paginación en Microsoft Word. No se declara cerrada la calidad pedagógica ni disciplinar por esta prueba.
