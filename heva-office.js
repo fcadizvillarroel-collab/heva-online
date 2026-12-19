@@ -35,6 +35,7 @@ async function word(m,teacher=false){
  const blocks=wordBlocks(material,teacher);
  const main=visual.theme.main,ink=visual.theme.ink,font=material.accesibilidadVisual?.fuente||'Arial',children=[];
  const decorativeBoxes=root.HEVASlideDesign?.options(material)?.recuadros!==false;
+ const groupedCriteria=new Set();
  const line=(value,opts={})=>new Paragraph({children:[new TextRun({text:String(value),size:opts.size||visual.wordSize,font,characterSpacing:Math.round((material.accesibilidadVisual?.espaciado||0)*(opts.size||visual.wordSize)*10),bold:!!opts.bold,color:opts.color||ink})],spacing:{before:opts.before||0,after:opts.after??110},...(opts.box?{shading:{type:'clear',fill:opts.fill||visual.theme.background},border:{left:{color:opts.rule||main,size:16,space:8,style:'single'}},indent:{left:160,right:100}}:{}),keepNext:!!opts.keepNext,keepLines:!!opts.keepLines});
  const writeTable=(headings,body=Array.from({length:3},()=>headings.map(()=>' ')),widths=null)=>new Table({
   width:{size:100,type:WidthType.PERCENTAGE},
@@ -54,6 +55,17 @@ async function word(m,teacher=false){
  let plateSketchWorkspaceAdded=false;
  for(const [blockIndex,block] of blocks.entries()){
   if(block.path==='titulo'||(block===blocks[0]&&block.title===material.titulo))continue;
+  if(groupedCriteria.has(blockIndex))continue;
+  if(!teacher&&/^Criterio del taller\\s+\\d+/i.test(String(block.title||''))){
+   const criteria=[];
+   for(let i=blockIndex;i<blocks.length&&/^Criterio del taller\\s+\\d+/i.test(String(blocks[i].title||''));i++){
+    groupedCriteria.add(i);
+    criteria.push([String(blocks[i].title).replace(/^Criterio del taller\\s+\\d+/i,'Criterio').trim(),String(blocks[i].text||'').trim()]);
+   }
+   children.push(new Paragraph({text:'Criterios de evaluación',heading:HeadingLevel.HEADING_2,spacing:{before:240,after:110},keepNext:true}));
+   children.push(writeTable(['Criterio','Indicador observable'],criteria,[35,65]));
+   continue;
+  }
   if(block.kind==='option'){
    // Mantener la pregunta A–D completa; evita que el enunciado quede
    // solo al final de una página y las opciones aparezcan en la siguiente.
@@ -116,7 +128,7 @@ async function word(m,teacher=false){
    children.push(line('Realiza las dos vistas solicitadas. Mantén proporción, identifica las líneas de cota y escribe las medidas en milímetros.',{after:130,keepLines:true}));
    const sketchCell=(label)=>new TableCell({width:{size:50,type:WidthType.PERCENTAGE},children:[
     line(label,{bold:true,color:main,after:100,keepNext:true}),
-    ...Array.from({length:7},()=>answerLine(false))
+    ...Array.from({length:4},()=>answerLine(false))
    ]});
    children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},rows:[new TableRow({cantSplit:true,children:[sketchCell('VISTA EN PLANTA · 300 mm × 150 mm'),sketchCell('VISTA DE CANTO · ESPESOR 6 mm')]})]}));
    children.push(line('Registro de medidas y comprobación',{bold:true,color:main,before:180,after:80,keepNext:true}));
