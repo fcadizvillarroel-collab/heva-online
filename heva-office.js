@@ -40,7 +40,7 @@ async function word(m,teacher=false){
  const writeTable=(headings,body=Array.from({length:3},()=>headings.map(()=>' ')),widths=null)=>new Table({
   width:{size:100,type:WidthType.PERCENTAGE},
   rows:[headings,...body].map((row,index)=>new TableRow({
-   cantSplit:true,tableHeader:index===0,
+   cantSplit:true,tableHeader:false,
    children:row.map((text,column)=>new TableCell({
     ...(widths?{width:{size:widths[column],type:WidthType.PERCENTAGE}}:{}),
     children:[line(text,{bold:index===0,after:170})]
@@ -197,7 +197,7 @@ function paginatePresentation(section,large=false){
    else entries.push(row);
   }
   const groups=[];let group=[];
-  for(const entry of entries){if(group.length>=4){groups.push(group);group=[];}group.push(entry);}
+  for(const entry of entries){if(group.length>=3){groups.push(group);group=[];}group.push(entry);}
   if(group.length)groups.push(group);
   if(groups.every(rows=>rows.every(line=>fitsText([line],11.0,1.02,12))))return groups;
  }
