@@ -47,7 +47,20 @@ function inspect({material={},sections=[],visuals=[]}={}){
  // no constituyen fuentes utilizables. Detectarlas en la bibliografía evita
  // que una exportación visualmente correcta aparente tener respaldo documental.
  const sourceSections=sections.filter(s=>/(?:fuentes|referencias|bibliograf)/i.test(String(s?.title||'')));
- const sourceText=sourceSections.map(s=>String(s?.text||'')).join('\n');
+ const sourceFields=['fuentes','fuentesConsultadas','referencias','bibliografia','bibliografía','fuentesDocumentales','respaldoDocumental'];
+ const collectSourceText=(value,depth=0)=>{
+  if(depth>5||value==null)return '';
+  if(typeof value==='string'||typeof value==='number')return String(value);
+  if(Array.isArray(value))return value.map(v=>collectSourceText(v,depth+1)).join('\n');
+  if(typeof value==='object')return Object.entries(value).map(([key,v])=>
+   (/fuente|referencia|bibliograf|url|cita|publisher|title|titulo/i.test(key)?key+': ':'')+collectSourceText(v,depth+1)
+  ).join('\n');
+  return '';
+ };
+ const sourceText=[
+  ...sourceSections.map(s=>String(s?.text||'')),
+  ...sourceFields.map(key=>collectSourceText(material[key]))
+ ].join('\n');
  const placeholderSource=/https?:\/\/(?:www\.)?(?:example\.(?:com|org|net)|invalid|localhost|127\.0\.0\.1)(?=[:/\s]|$)/i.test(sourceText)||
   /referencia(?:s)?\s+de\s+prueba/i.test(sourceText);
  if(placeholderSource)
