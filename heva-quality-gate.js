@@ -43,6 +43,15 @@ function inspect({material={},sections=[],visuals=[]}={}){
  // Document evidence is filtered on the server by Sources.validateEvidence.
  // A citation for an unrelated claim must not silence an unsupported number.
  // This is a textual provenance check, NOT scientific verification.
+ // Las URL reservadas para ejemplos y las referencias rotuladas como prueba
+ // no constituyen fuentes utilizables. Detectarlas en la bibliografía evita
+ // que una exportación visualmente correcta aparente tener respaldo documental.
+ const sourceSections=sections.filter(s=>/(?:fuentes|referencias|bibliograf)/i.test(String(s?.title||'')));
+ const sourceText=sourceSections.map(s=>String(s?.text||'')).join('\\n');
+ const placeholderSource=/https?:\\/\\/(?:www\\.)?(?:example\\.(?:com|org|net)|invalid|localhost|127\\.0\\.0\\.1)(?=[:/\\s]|$)/i.test(sourceText)||
+  /referencia(?:s)?\\s+de\\s+prueba/i.test(sourceText);
+ if(placeholderSource)
+  add('FUENTE_PLACEHOLDER','La bibliografía contiene una URL reservada para ejemplos o una referencia identificada como prueba. Sustitúyala por una fuente real comprobable o elimina la referencia.',18);
  const verifiedSources=Array.isArray(material.respaldoDocumental)?material.respaldoDocumental:[];
  const percentageList=value=>[...norm(value).matchAll(/\b\d{1,3}(?:[.,]\d+)?\s*%/g)]
   .map(m=>m[0].replace(/\s+/g,'').replace(',','.'));
