@@ -14,7 +14,7 @@ function lock(value){
  running=value;
  ['heva-review-existing','btn-generar'].forEach(function(id){if($(id))$(id).disabled=value});
  if($('heva-review-stop'))$('heva-review-stop').disabled=!value;
- if($('heva-review-apply'))$('heva-review-apply').disabled=value||!job||!job.corrected;
+ if($('heva-review-apply'))$('heva-review-apply').disabled=value||!canApplyCorrected();
  if($('heva-review-restore'))$('heva-review-restore').disabled=value||!job||!job.corrected;
 }
 function save(){
@@ -50,6 +50,15 @@ function invariant(a,b){
  });
 }
 function items(r){return Array.isArray(r&&r.hallazgos)?r.hallazgos:[]}
+// Una corrección solo puede aplicarse si la segunda revisión pertenece exactamente
+// a esa versión y no conserva errores comprobados. Los expedientes antiguos sin
+// huella de verificación quedan en revisión, nunca se habilitan por defecto.
+function canApplyCorrected(){
+ if(!job||!job.corrected||job.phase!=='verificado'||!job.second||!job.verifiedKey)return false;
+ if(job.verifiedKey!==key(job.corrected))return false;
+ if(job.second.integridadInforme==='parcial')return false;
+ return !items(job.second).some(function(x){return x.tipo==='error_comprobado'});
+}
 function makeJob(m){job={createdAt:new Date().toISOString(),original:clone(m),corrected:null,first:null,second:null,phase:'original',incident:''};save();draw()}
 async function review(m){
  if(running)return;
@@ -73,7 +82,16 @@ async function review(m){
   try{
    var three=await request('/api/review',{material:job.corrected,accion:'revisar'});
    if(!three.revision)throw new Error('Segunda revisión sin informe.');
-   job.second=three.revision;job.corrected.revisionIA=three.revision;job.phase='verificado';status('Corregido y revisado nuevamente. La validación final sigue siendo docente.');
+   job.second=three.revision;job.corrected.revisionIA=three.revision;
+   var remaining=items(three.revision).filter(function(x){return x.tipo==='error_comprobado'});
+   if(three.revision.integridadInforme==='parcial'||remaining.length){
+    job.phase='requiere_revision';
+    job.incident=remaining.length?'La segunda revisión mantiene '+remaining.length+' error(es) comprobado(s). No se puede aplicar la corrección.':'La segunda revisión quedó incompleta. No se puede aplicar la corrección.';
+    status(job.incident);
+   }else{
+    job.phase='verificado';job.verifiedKey=key(job.corrected);
+    status('Corregido y revisado nuevamente. La validación final sigue siendo docente.');
+   }
   }catch(e){job.incident='Segunda revisión pendiente: '+e.message;status(job.incident)}
  }catch(e){job.incident=e.name==='AbortError'?'Revisión detenida; se conserva lo avanzado.':'Revisión pendiente: '+e.message;status(job.incident)}
  finally{save();lock(false);draw()}
@@ -134,14 +152,15 @@ function draw(){
  var suggestions=advice(job.corrected||job.original);
  suggestions.forEach(function(t){var li=document.createElement('li');li.textContent=t;root.appendChild(li)});
  if(!suggestions.length){var li=document.createElement('li');li.textContent='Sin alertas heurísticas adicionales; no constituye aprobación documental ni visual.';root.appendChild(li)}
- if($('heva-review-apply'))$('heva-review-apply').disabled=running||!job.corrected;
- if($('heva-review-restore'))$('heva-review-restore').disabled=running||!job.corrected;
+ if($('heva-review-apply'))$('heva-review-apply').disabled=running||!canApplyCorrected();
+ if($('heva-review-restore'))$('heva-review-restore').disabled=running||!job.original;
 }
 function apply(which){
  if(running||!job)return;
  var current=window.HEVAReviewBridge.getMaterial();if(!current||![key(job.original),job.corrected&&key(job.corrected)].includes(key(current))){status('El material actual cambió. Abre el original correspondiente antes de aplicar esta versión.');return;}
  var m=which==='original'?job.original:job.corrected;
  if(!m){status('No hay versión corregida disponible.');return}
+ if(which!=='original'&&!canApplyCorrected()){status('La corrección no tiene una segunda revisión vigente y sin errores comprobados. Se conserva el original.');draw();return}
  try{invariant(job.original,m);window.HEVAReviewBridge.applyMaterial(clone(m));status('Versión '+(which==='original'?'original':'corregida')+' aplicada. Usa los botones Word/PowerPoint del generador.');save()}
  catch(e){status(e.message)}
 }
