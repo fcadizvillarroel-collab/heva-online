@@ -59,3 +59,30 @@ test('derechos de imagen no se declaran verificados sin evidencia específica',(
  const r=review({material:{...base,fuentesVisualesVerificadas:refs},sections,visuals:documentary});
  assert.ok(r.issues.some(x=>x.code==='RECURSO_DOCUMENTAL_SIN_CURADURIA'));
 });
+
+
+test('ningún tipo de material docente obtiene aprobación automática por estar bien formado',()=>{
+ for(const tipoMaterial of ['GUIA','TALLER','PRESENTACION','ACCESIBLE','PRUEBA','EVALUACION']){
+  const r=review({material:{tipoMaterial,objetivoAprendizaje:'Comparar fuentes de información'},sections});
+  assert.equal(r.aprobado,false,tipoMaterial+' no debe aprobarse sin evidencias humanas');
+  assert.ok(r.issues.some(x=>x.code==='EVIDENCIA_PEDAGOGICA_INCOMPLETA'));
+  assert.ok(r.issues.some(x=>x.code==='REVISION_VISUAL_NO_EXHAUSTIVA'));
+ }
+});
+
+test('todos los tipos docentes requieren inspección visual de la totalidad de páginas exportadas',()=>{
+ for(const tipoMaterial of ['GUIA','TALLER','PRESENTACION','ACCESIBLE','PRUEBA','EVALUACION']){
+  const material={...base,tipoMaterial,paginasExportadas:4,
+   revisionVisual:{...base.revisionVisual,paginasRevisadas:3}};
+  const r=review({material,sections});
+  assert.equal(r.aprobado,false,tipoMaterial);
+  assert.ok(r.issues.some(x=>x.code==='REVISION_VISUAL_NO_EXHAUSTIVA'));
+ }
+});
+
+test('la declaración de revisión factual no sustituye la trazabilidad documental de imágenes',()=>{
+ const material={...base,recursosVisualesHEVA:{imagenes:true},fuentesVisualesVerificadas:[]};
+ const r=review({material,sections,visuals:[{id:'mapa',documentary:true,sourceUrl:'https://archivo.example/mapa.png'}]});
+ assert.equal(r.aprobado,false);
+ assert.ok(r.issues.some(x=>x.code==='RECURSO_DOCUMENTAL_SIN_CURADURIA'));
+});
