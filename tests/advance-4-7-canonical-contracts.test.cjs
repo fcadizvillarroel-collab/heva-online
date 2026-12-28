@@ -16,7 +16,7 @@ test('las orientaciones genéricas cubren asignaturas sin perfil especializado y
  const prompt=Deep.guidance({asignatura:'Ciencias Naturales',tipoMaterial:'GUIA',objetivoAprendizaje:'Explicar un fenómeno'});
  assert.match(Pedagogy.studentContext,/personas jóvenes y adultas/i);
  assert.match(prompt,/sin internet/i);
- assert.match(prompt,/no añadas temas no contenidos en el OA/i);
+ assert.match(prompt,/nunca añadas temas no contenidos en el OA/i);
  assert.match(prompt,/EJEMPLO SIMULADO/i);
 });
 
