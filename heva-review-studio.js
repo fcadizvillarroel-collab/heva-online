@@ -15,7 +15,7 @@ function lock(value){
  ['heva-review-existing','btn-generar'].forEach(function(id){if($(id))$(id).disabled=value});
  if($('heva-review-stop'))$('heva-review-stop').disabled=!value;
  if($('heva-review-apply'))$('heva-review-apply').disabled=value||!canApplyCorrected();
- if($('heva-review-restore'))$('heva-review-restore').disabled=value||!job||!job.corrected;
+ if($('heva-review-restore'))$('heva-review-restore').disabled=value||!job||!job.original;
 }
 function save(){
  if(!job)return;
