@@ -78,3 +78,29 @@ test('las cantidades de ítems no se fuerzan en presentaciones ni planificacione
     assert.match(prompt, /2 alternativas, 1 preguntas de desarrollo, 1 casos/);
   }
 });
+
+test('los esquemas entregan estructuras utilizables y diferenciadas para los cuatro productos', () => {
+  const guide = Pedagogy.schema('GUIA', { ...BASE });
+  assert.ok(guide.introduccionLectura);
+  assert.ok(guide.ejemploGuiado?.pasos?.length >= 2);
+  assert.ok(guide.actividadesGuiadas?.length >= 1);
+  assert.ok(guide.actividadAutonoma?.consigna);
+  assert.ok(guide.cierreReflexivo);
+
+  const exam = Pedagogy.schema('EVALUACION', { ...BASE });
+  assert.equal(exam.preguntasAlternativas.length, 2);
+  assert.equal(exam.preguntasDesarrollo.length, 1);
+  assert.equal(exam.casosEstudio.length, 1);
+  assert.deepEqual(exam.preguntasDesarrollo[0].rubrica.map(x => x.puntaje), [0, 1, 2, 3]);
+  assert.equal(exam.actividadesGuiadas, undefined);
+  assert.equal(exam.ejemploGuiado, undefined);
+
+  const lesson = Pedagogy.schema('PLANIFICACION', { ...BASE });
+  assert.deepEqual(lesson.planClase.map(x => x.momento), ['Inicio', 'Desarrollo', 'Cierre']);
+  assert.equal(lesson.planClase.reduce((sum, x) => sum + x.minutos, 0), 90);
+  assert.ok(lesson.planClase.every(x => x.accionesDocente && x.accionesEstudiantes && x.evidencia && x.ajuste));
+
+  const slides = Pedagogy.schema('PRESENTACION', { ...BASE });
+  assert.ok(slides.diapositivas.length >= 14 && slides.diapositivas.length <= 24);
+  assert.ok(slides.diapositivas.every(x => x.titulo && x.funcion && x.contenido.length >= 2 && x.notasDocente));
+});
