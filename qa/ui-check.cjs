@@ -168,6 +168,7 @@ if(require.main===module)(async()=>{
  await page.locator('#lista-guardados').getByText('Coincidencia por término relacionado',{exact:true}).waitFor();
  await page.locator('#panel-guardados').screenshot({path:'/tmp/heva-qa/fase3-banco.png'});
  const assessment=fixture('EVALUACION');
+ assessment.autoriaIA={proveedor:'gemini',modelo:'fixture'};
  assessment.preguntasAlternativas=[{enunciado:'Elige la mejor decisión según el caso.',alternativas:[{letra:'A',texto:'Una'},{letra:'B',texto:'Otra'},{letra:'C',texto:'Tercera'},{letra:'D',texto:'Cuarta'}],claveCorrecta:'A'}];
  await page.evaluate(m=>{materialActual=m;renderizarDocumentoEnPantalla();cambiarHerramienta('crear');},assessment);
  if(!await resultStage.evaluate(node=>node.open))await resultStage.locator(':scope > summary').click();
@@ -226,6 +227,56 @@ if(require.main===module)(async()=>{
  },quiz),[0,1,'Una']);
  await analytics.screenshot({path:'/tmp/heva-qa/fase3-resultados.png'});
  await context.setOffline(false);
+ const agents=page.locator('#heva-educational-agents');
+ await agents.locator(':scope > summary').click();
+ await agents.getByRole('button',{name:'Ver hallazgos por ítem'}).click();
+ await sheet.getByRole('table',{name:/Tabla de especificaciones/}).waitFor();
+ await agents.getByRole('button',{name:'Comparar formas A y B'}).click();
+ assert.equal(await page.locator('#heva-assessment-forms').evaluate(node=>node.open),true);
+ await agents.getByRole('button',{name:'Abrir evidencia documental'}).click();
+ const sources=page.locator('#material-sources-panel');
+ await sources.getByText(/pendiente de revisión independiente/).waitFor();
+ await page.locator('#revision-volver').click();
+ let reviews=0;
+ await page.route('**/api/review',async route=>{
+  reviews++;assert.equal(route.request().postDataJSON().accion,'revisar');
+  await route.fulfill({json:{exito:true,revision:{estado:'con_observaciones',proveedor:'groq',
+   criterios:[],hallazgos:[{criterio:'evaluacion',ubicacion:'ALT-1',tipo:'sugerencia',problema:'Revisar distractor QA',evidencia:'Opción D',correccion:'Contrastar con el caso'}],
+   contrastesDocumentales:[{seccion:'Lectura QA',afirmacion:'Afirmación QA',cita:'Cita localizada QA',page:5,tituloFuente:'Documento QA'}],
+   incidenciasDocumentales:[{seccion:'Dato QA',motivo:'No hay cita textual QA'}]}}});
+ });
+ await agents.getByRole('button',{name:'Solicitar revisión independiente'}).click();
+ await sources.getByText('Cita localizada:',{exact:true}).waitFor();
+ await sources.getByText('Referencia no verificable',{exact:true}).waitFor();
+ assert.equal(reviews,1);
+ await page.locator('#revision-volver').click();
+ await agents.getByRole('button',{name:'Ver hallazgos por ítem'}).click();
+ await sheet.getByText(/Sugerencia pedagógica · Revisar distractor QA/).waitFor();
+ await sheet.getByText(/Base de la observación: Opción D/).waitFor();
+ await agents.getByRole('button',{name:'Revisar Word'}).click();
+ await page.locator('#heva-export-dialog').getByText(/Auditoría de exportación · Word/).waitFor();
+ await page.getByRole('button',{name:'Volver a editar'}).click();
+ await agents.getByRole('button',{name:'Revisar PowerPoint'}).click();
+ await page.locator('#heva-export-dialog').getByText(/estimación.*diapositivas/).waitFor();
+ await page.getByRole('button',{name:'Volver a editar'}).click();
+ await agents.getByRole('button',{name:'Ver diapositivas'}).click();
+ await page.getByRole('dialog',{name:'Vista previa de PowerPoint'}).getByRole('button',{name:'Cerrar'}).click();
+ const original=fixture();
+ const adapted={...original,titulo:'Recuperación de prueba'};
+ await page.route('**/api/generate',async route=>{
+  const payload=route.request().postDataJSON();
+  assert.equal(payload.objetivoAprendizaje,original.objetivoAprendizaje);
+  assert.match(payload.instruccionesDocente,/en papel/);
+  await route.fulfill({json:{exito:true,material:{...adapted,derivacion:payload.derivacion}}});
+ });
+ await page.evaluate(m=>{materialActual=m;renderizarDocumentoEnPantalla()},original);
+ if(!await agents.evaluate(node=>node.open))await agents.locator(':scope > summary').click();
+ await agents.getByRole('button',{name:'Adaptar para estudiantes con inasistencias'}).click();
+ await page.getByText('Propuesta de adaptación',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>materialActual.titulo),original.titulo);
+ await page.getByRole('button',{name:'Guardar adaptación como material separado'}).click();
+ assert.equal(await page.evaluate(()=>materialActual.derivacion.origenId),original.materialId);
+ assert.notEqual(await page.evaluate(()=>materialActual.materialId),original.materialId);
  const missingMap=fixture();
  missingMap.actividadesGuiadas[0].consigna='Observa el mapa adjunto y explica la ubicación.';
  await page.evaluate(m=>{materialActual=m;renderizarDocumentoEnPantalla()},missingMap);
@@ -233,5 +284,5 @@ if(require.main===module)(async()=>{
  const control=page.locator('#heva-export-dialog');
  await control.getByText(/Práctica con apoyo 1.*recurso.*mapa.*Word/).waitFor();
  await control.getByRole('button',{name:'Volver a editar'}).click();
- assert.deepEqual(errors,[]);console.log(JSON.stringify({browser:'Chromium',checks:['abrir interfaz','editor de bloques','ajustes accesibles','lectura por sección','comparación','Word real','PPTX real','vista previa','reordenar y referencias','deshacer','encargo offline','persistencia de acceso','perfil de curso offline tras recarga','paquete de unidad','unidad interdisciplinaria y respaldo curricular','seguimiento curricular e informe','intercambio y búsqueda en banco','escala docente, edición por hallazgo y exportaciones separadas','comparación agregada y CSV offline','búsqueda por conceptos y Moodle XML','aviso de recurso antes de exportar'],pageErrors:errors,artifacts:'/tmp/heva-qa'}));await browser.close();
+ assert.deepEqual(errors,[]);console.log(JSON.stringify({browser:'Chromium',checks:['abrir interfaz','editor de bloques','ajustes accesibles','lectura por sección','comparación','Word real','PPTX real','vista previa','reordenar y referencias','deshacer','encargo offline','persistencia de acceso','perfil de curso offline tras recarga','paquete de unidad','unidad interdisciplinaria y respaldo curricular','seguimiento curricular e informe','intercambio y búsqueda en banco','escala docente, edición por hallazgo y exportaciones separadas','comparación agregada y CSV offline','búsqueda por conceptos y Moodle XML','cuatro agentes educativos con revisión y generación simuladas','aviso de recurso antes de exportar'],pageErrors:errors,artifacts:'/tmp/heva-qa'}));await browser.close();
 })().catch(e=>{console.error(e);process.exit(1)});

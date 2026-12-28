@@ -5,7 +5,10 @@ const Q=require('../heva-quality.cjs');
 const Provenance=require('../lib/review-provenance.cjs');
 const P=require('../heva-pedagogy.js');
 const H=require('../heva-core.js');
+const Assessment=require('../heva-assessment.js');
 const CurricularRegistry=require('../lib/oa-documentary-register.cjs');
+const PermanentQuality=require('../lib/permanent-quality-standard.cjs');
+const Workflow=require('../lib/workflow-heva-v2.cjs');
 module.exports=async function(req,res){
  require('./_cors.cjs').applyCors(req,res,{methods:'POST,OPTIONS',headers:'Content-Type, Authorization'});
 
@@ -30,8 +33,10 @@ module.exports=async function(req,res){
    const discipline=require('../experimental/subject-audit.cjs').inspectAll(updated,material.planGeneracion||material);
    const subjectPrompt='\nAUDITORÍA ESPECIALIZADA POR ASIGNATURA: '+JSON.stringify({disciplina:discipline.disciplina,criterios:discipline.criterios,observaciones:discipline.incidencias.slice(0,24),objetivo:material.planGeneracion?.objetivoAprendizaje||material.objetivoAprendizaje,marco:material.planGeneracion?.marcoCurricular||material.marcoCurricular})+'\nContrasta cada observación con el contenido real. No supongas que una heurística es un error comprobado. Revisa pertinencia al OA, ejemplos guiados, exactitud disciplinar, adecuaciones, actividades autosuficientes y evidencia evaluativa. Para hechos y objetivos exige fuentes verificables; sin ellas marca no_verificable. Mantén los ocho criterios del esquema.';
    const strategyReport=require('../experimental/strategy-delivery.js').audit(updated,material.planGeneracion||material);
-   const reviewPrompt=Q.prompt(clean)+subjectPrompt+'\nESTRATEGIAS SOLICITADAS Y EVIDENCIA REAL: '+JSON.stringify(strategyReport)+'\nLa sección noticiaDidactica es un estímulo SIMULADO: no exijas una noticia periodística real para sus personajes o hechos ficticios; sí revisa los conceptos disciplinares y que no se atribuya a medios reales. Revisa también repeticiones: una lectura compartida puede aparecer una sola vez, pero ejemplo resuelto, práctica guiada y aplicación autónoma requieren contextos o datos y razonamientos distintos. Comprueba cada actividad integrada por su ID, recursos completos, consigna y producto. Una etiqueta estrategiasIntegradas o un planEstrategia no prueba cumplimiento. Señala las estrategias ausentes o solo nominales como requiere_ajuste, con la referencia exacta.'+Sources.evidencePrompt(fuentesDocumentales)+'\nAdemás devuelve contrastesDocumentales:[{seccion,afirmacion,fuenteId,cita}]. Citas literales breves. Una orientación o el OA no prueban hechos disciplinares. Fundamentos concisos y específicos, hallazgos sin repeticiones; conserva los ocho criterios.';
-   const compactReviewPrompt=Q.compactPrompt(clean,fuentesDocumentales);
+   const refs=material.tipoMaterial==='EVALUACION'?Assessment.items(material).map(item=>item.ref):[];
+   const itemReview=refs.length?'\nEn cada hallazgo de evaluación, indica en ubicacion exactamente el ID del ítem ('+refs.join(', ')+'). Cita la parte de la consigna, opción o criterio que fundamenta el hallazgo. Comprueba ambigüedad, claves, distractores, evidencia exigida y puntaje. Respeta la clasificación de hallazgos.':'';
+   const reviewPrompt=Q.prompt(clean)+subjectPrompt+itemReview+'\nESTRATEGIAS SOLICITADAS Y EVIDENCIA REAL: '+JSON.stringify(strategyReport)+'\nLa sección noticiaDidactica es un estímulo SIMULADO: no exijas una noticia periodística real para sus personajes o hechos ficticios; sí revisa los conceptos disciplinares y que no se atribuya a medios reales. Revisa también repeticiones: una lectura compartida puede aparecer una sola vez, pero ejemplo resuelto, práctica guiada y aplicación autónoma requieren contextos o datos y razonamientos distintos. Comprueba cada actividad integrada por su ID, recursos completos, consigna y producto. Una etiqueta estrategiasIntegradas o un planEstrategia no prueba cumplimiento. Señala las estrategias ausentes o solo nominales como requiere_ajuste, con la referencia exacta.'+Sources.evidencePrompt(fuentesDocumentales)+'\nAdemás devuelve contrastesDocumentales:[{seccion,afirmacion,fuenteId,cita}]. Citas literales breves. Una orientación o el OA no prueban hechos disciplinares. Fundamentos concisos y específicos, hallazgos sin repeticiones; conserva los ocho criterios.';
+   const compactReviewPrompt=Q.compactPrompt(clean,fuentesDocumentales)+itemReview;
    let result=await call(reviewPrompt,...keys,contributors,{maxOutputTokens:4096,fallbackPrompt:compactReviewPrompt,fallbackMaxOutputTokens:2600,deadline});
    stage='informe';
    let report;
@@ -70,6 +75,8 @@ module.exports=async function(req,res){
   const evidence=Sources.validateEvidence(corrected.respaldoDocumental,fuentesDocumentales);corrected.respaldoDocumental=evidence.valid;corrected.incidenciasDocumentales=evidence.invalid;corrected=Skills.prepare(corrected,plan,fuentesDocumentales,evidence);
   corrected.auditoriaExperimental=require('../experimental/quality-audit.cjs').inspect(corrected,plan);
   corrected.auditoriaDisciplinar=require('../experimental/subject-audit.cjs').inspectAll(corrected,plan);
+  corrected.workflowHEVA=Workflow.attach(corrected,Workflow.build(plan));
+  corrected.controlCalidadPermanente=PermanentQuality.build(corrected);
   if(material.autoriaBloques)corrected.autoriaBloques=material.autoriaBloques;
   corrected.edicionesIA=result.local?(material.edicionesIA||[]):[...(material.edicionesIA||[]),{seccion:'INTEGRAL',modo:'CORRECCION_REVISION',proveedor:result.provider,modelo:result.model,fecha:new Date().toISOString()}];
   if(!result.local&&material.autoriaIA?.proveedor!==result.provider)corrected.edicionesIA.unshift({seccion:'AUTORIA_PREVIA',proveedor:material.autoriaIA.proveedor,modelo:material.autoriaIA.modelo,fecha:material.autoriaIA.fecha});

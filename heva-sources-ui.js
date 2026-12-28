@@ -7,4 +7,21 @@ const sourceForm=document.createElement('section');sourceForm.className='border 
 function selectedSourcePlan(){return {noticiaDidacticaModo:document.getElementById('heva-noticia-didactica').value,usarNoticias:document.getElementById('heva-usar-noticias').checked,asignatura:document.getElementById('asignatura').value,nivel:document.getElementById('nivel-epja').value,marcoCurricular:document.getElementById('marco-curricular').value,objetivoAprendizaje:document.getElementById('texto-oa').value,temaEspecifico:document.getElementById('tema-especifico').value}}
 sourceForm.querySelector('button').onclick=async function(){const button=this,box=document.getElementById('fuentes-plan'),plan=selectedSourcePlan();button.disabled=true;box.textContent='Recuperando documentos oficiales y localizando páginas…';try{const r=await fetch('/api/sources',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(plan),signal:AbortSignal.timeout(58000)}),data=await r.json();if(!r.ok)throw Error(data.error);if(JSON.stringify(selectedSourcePlan())!==JSON.stringify(plan))throw Error('La selección cambió durante la consulta. Consulta de nuevo.');box.innerHTML=sourcesHTML(data.fuentes)}catch(e){box.textContent=e.message||'No se pudo consultar. Verificación pendiente.'}finally{button.disabled=false}};
 for(const id of ['nivel-epja','asignatura','marco-curricular','select-oa','texto-oa','tema-especifico','heva-usar-noticias','heva-noticia-didactica'])document.getElementById(id).addEventListener('change',()=>{document.getElementById('fuentes-plan').textContent='Cambió la selección. Consulta las fuentes de la nueva planificación.'});
-const sourcesRender=renderizarDocumentoEnPantalla;renderizarDocumentoEnPantalla=function(){sourcesRender();let panel=document.getElementById('material-sources-panel');if(!panel){panel=document.createElement('details');panel.id='material-sources-panel';panel.className='no-print border rounded p-4 my-3 bg-stone-50 text-sm';document.getElementById('hoja-material').before(panel)}panel.hidden=!materialActual;panel.innerHTML='<summary class="font-bold cursor-pointer">Fuentes y páginas de esta versión del material</summary>'+sourcesHTML(materialActual?.fuentesDocumentales)};
+function documentaryReviewHTML(material){
+ const e=hevaEscape,revision=material?.revisionIA;
+ if(!revision)return '<p>El respaldo de las afirmaciones está pendiente de revisión independiente.</p>';
+ if(revision.estado==='desactualizada_por_edicion')return '<p>El material cambió. Solicita una nueva revisión para comprobar las afirmaciones de esta versión.</p>';
+ const contrasts=revision.contrastesDocumentales||[];
+ const pending=(revision.hallazgos||[]).filter(item=>item.criterio==='fuentes'||item.criterio==='rigor');
+ return '<section class="border-t pt-3 mt-3"><h4 class="font-bold">Afirmaciones y evidencia</h4>'+
+ (contrasts.length?contrasts.map(item=>'<article class="border-t my-2 pt-2">'+
+ '<p><b>'+e(item.seccion)+'</b> · '+e(item.afirmacion)+'</p>'+
+ '<p><b>Cita localizada:</b> “'+e(item.cita)+'”</p><p>'+
+ e(item.tituloFuente||item.fuenteId)+' · PDF p. '+e(item.page)+
+ (item.pageEnd&&item.pageEnd!==item.page?'–'+e(item.pageEnd):'')+'</p>'+
+ '<p>Interpretación y respaldo de la afirmación pendientes de confirmación docente.</p></article>').join(''):
+ '<p>La revisión no aportó citas comprobadas para esta versión.</p>')+
+ (revision.incidenciasDocumentales||[]).map(item=>'<p><b>Referencia no verificable</b> · '+e(item.seccion)+' · '+e(item.motivo)+'</p>').join('')+
+ pending.map(item=>'<p><b>Afirmación por revisar</b> · '+e(item.ubicacion)+' · '+e(item.problema)+'</p>').join('')+'</section>';
+}
+const sourcesRender=renderizarDocumentoEnPantalla;renderizarDocumentoEnPantalla=function(){sourcesRender();let panel=document.getElementById('material-sources-panel');if(!panel){panel=document.createElement('details');panel.id='material-sources-panel';panel.className='no-print border rounded p-4 my-3 bg-stone-50 text-sm';document.getElementById('hoja-material').before(panel)}panel.hidden=!materialActual;panel.innerHTML='<summary class="font-bold cursor-pointer">Fuentes y páginas de esta versión del material</summary>'+sourcesHTML(materialActual?.fuentesDocumentales)+documentaryReviewHTML(materialActual)};
