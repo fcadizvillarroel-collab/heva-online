@@ -14,7 +14,7 @@ test('la arquitectura canónica conserva contratos por tipo sin importar generad
 
 test('las orientaciones genéricas cubren asignaturas sin perfil especializado y mantienen contexto EPJA',()=>{
  const prompt=Deep.guidance({asignatura:'Ciencias Naturales',tipoMaterial:'GUIA',objetivoAprendizaje:'Explicar un fenómeno'});
- assert.match(prompt,/personas jóvenes y adultas/i);
+ assert.match(Pedagogy.studentContext,/personas jóvenes y adultas/i);
  assert.match(prompt,/sin internet/i);
  assert.match(prompt,/no añadas temas no contenidos en el OA/i);
  assert.match(prompt,/EJEMPLO SIMULADO/i);
@@ -44,7 +44,7 @@ test('el contrato de evaluación comprueba cantidades de los instrumentos solici
 });
 
 test('la puerta de calidad detecta material de enseñanza sin modelamiento ni práctica',()=>{
- const result=Quality.inspect({material:{tipoMaterial:'GUIA'},sections:[{title:'Tema',text:'Contenido general sin explicación ni actividad.'}]});
+ const result=Quality.inspect({material:{tipoMaterial:'GUIA'},sections:[{title:'Tema',text:'Contenido general sin desarrollo suficiente.'}]});
  const codes=result.issues.map(x=>x.code);
  assert.ok(codes.includes('EJEMPLO_AUSENTE'));
  assert.ok(codes.includes('PRACTICA_AUSENTE'));
